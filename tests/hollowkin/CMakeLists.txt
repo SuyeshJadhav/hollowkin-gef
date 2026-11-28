@@ -18,3 +18,4 @@ endfunction()
 
 add_hollowkin_test(build_mode)
 add_hollowkin_test(chart)
+add_hollowkin_test(damage)
