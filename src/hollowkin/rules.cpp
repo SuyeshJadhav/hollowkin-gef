@@ -1,4 +1,5 @@
 #include <hollowkin/rules.hpp>
+#include <hollowkin/rng.hpp>
 #include <hollowkin/data.hpp>
 
 #include <algorithm>
@@ -35,4 +36,62 @@ int estimateDamage(int attackerSpecies, int moveId, int defenderSpecies) noexcep
 int critThreshold(int speed) noexcept { return speed / 2; }
 bool isCrit(int byte, int speed) noexcept { return byte < critThreshold(speed); }
 int poisonTick(int maxHp) noexcept { return std::max(1, maxHp / 8); }
+
+Side firstMover(MoveIntent player, MoveIntent warden, DrawSource &draws) {
+  if (player.priority != warden.priority)
+    return player.priority > warden.priority ? Side::Player : Side::Warden;
+  if (player.speed != warden.speed)
+    return player.speed > warden.speed ? Side::Player : Side::Warden;
+  return draws.draw(2) == 0 ? Side::Player : Side::Warden;
+}
+
+bool canSwitch(const PartyView &party, int index) noexcept {
+  return index >= 0 && index < kPartySize && index != party.active && party.hp[index] > 0;
+}
+int firstLivingBench(const PartyView &party) noexcept {
+  for (int i = 0; i < kPartySize; ++i)
+    if (canSwitch(party, i))
+      return i;
+  return -1;
+}
+int livingBench(const PartyView &party) noexcept {
+  int living = 0;
+  for (int i = 0; i < kPartySize; ++i)
+    if (canSwitch(party, i))
+      ++living;
+  return living;
+}
+bool exhausted(const PartyView &party) noexcept {
+  for (int hp : party.hp)
+    if (hp > 0)
+      return false;
+  return true;
+}
+
+int DraftState::pickNumber(int species) const {
+  for (int i = 0; i < count_; ++i)
+    if (picks_[i] == species)
+      return i + 1;
+  return 0;
+}
+bool DraftState::pick(int species) {
+  if (complete() || species < 0 || species >= kSpeciesCount || pickNumber(species) != 0)
+    return false;
+  picks_[count_++] = species;
+  return true;
+}
+bool DraftState::undo() {
+  if (count_ == 0)
+    return false;
+  picks_[--count_] = -1;
+  return true;
+}
+Party DraftState::wardenParty() const {
+  Party party{};
+  int slot = 0;
+  for (int id = 0; id < kSpeciesCount && slot < kPartySize; ++id)
+    if (pickNumber(id) == 0)
+      party[slot++] = id;
+  return party;
+}
 } // namespace hollowkin
