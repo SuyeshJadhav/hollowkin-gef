@@ -94,4 +94,34 @@ Party DraftState::wardenParty() const {
       party[slot++] = id;
   return party;
 }
+
+int chooseWardenMove(int wardenSpecies, int playerVisibleSpecies) noexcept {
+  const auto &moves = species(wardenSpecies).moves;
+  const int signature = estimateDamage(wardenSpecies, moves[0], playerVisibleSpecies);
+  const int quickTap = estimateDamage(wardenSpecies, moves[1], playerVisibleSpecies);
+  return quickTap > signature ? 1 : 0;
+}
+
+EndOfTurn resolveEndOfTurn(SideSnapshot player, SideSnapshot warden) noexcept {
+  const auto tick = [](SideSnapshot side) {
+    return side.activeHp > 0 && side.activePoisoned ? poisonTick(side.activeMaxHp) : 0;
+  };
+  const int playerTick = tick(player);
+  const int wardenTick = tick(warden);
+  const bool playerDown = player.activeHp <= playerTick;
+  const bool wardenDown = warden.activeHp <= wardenTick;
+  const bool playerOut = playerDown && player.livingBench == 0;
+  const bool wardenOut = wardenDown && warden.livingBench == 0;
+
+  Outcome outcome = Outcome::None;
+  if (playerOut && wardenOut)
+    outcome = Outcome::Draw;
+  else if (playerOut)
+    outcome = Outcome::WardenWins;
+  else if (wardenOut)
+    outcome = Outcome::PlayerWins;
+
+  return {playerTick, wardenTick, outcome, outcome == Outcome::None && playerDown,
+          outcome == Outcome::None && wardenDown};
+}
 } // namespace hollowkin

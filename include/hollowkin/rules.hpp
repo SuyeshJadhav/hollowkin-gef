@@ -47,4 +47,19 @@ private:
   Party picks_{-1, -1, -1};
   int count_ = 0;
 };
+
+int chooseWardenMove(int wardenSpecies, int playerVisibleSpecies) noexcept;
+
+struct SideSnapshot {
+  int activeHp, activeMaxHp;
+  bool activePoisoned;
+  int livingBench;
+};
+
+struct EndOfTurn {
+  int playerTick, wardenTick;
+  Outcome outcome;
+  bool playerMustReplace, wardenMustReplace;
+};
+EndOfTurn resolveEndOfTurn(SideSnapshot player, SideSnapshot warden) noexcept;
 } // namespace hollowkin
