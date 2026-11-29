@@ -34,8 +34,9 @@ add_hollowkin_test(log)
 add_hollowkin_test(keyboard)
 add_hollowkin_test(hud)
 add_hollowkin_test(options)
-add_hollowkin_test(help COMMAND hollowkin --help)
-set_tests_properties(hollowkin_help PROPERTIES PASS_REGULAR_EXPRESSION "Usage: hollowkin")
+add_hollowkin_test(help COMMAND "${CMAKE_COMMAND}"
+    "-DHOLLOWKIN_EXECUTABLE=$<TARGET_FILE:hollowkin>"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/help_test.cmake")
 add_hollowkin_test(bad_option COMMAND hollowkin --bogus)
 set_tests_properties(hollowkin_bad_option PROPERTIES WILL_FAIL TRUE)
 
