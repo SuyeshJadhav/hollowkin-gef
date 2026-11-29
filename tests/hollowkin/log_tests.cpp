@@ -72,6 +72,26 @@ void stale(bool redraft) {
     req(w.phase() == (offset < 250 ? Phase::Resolve : Phase::Choose));
   }
 }
+
+void previousTurnReveal() {
+  auto h = scripted(0);
+  auto &w = h.world;
+  commit(h);
+  req(waitPhase(h, Phase::Choose));
+  const int previousTurn = w.turnId();
+  const auto visible = w.revealedLog();
+
+  req(w.submitMove(0, h.tick));
+  h.idle(1);
+  req(w.turnId() == previousTurn + 1 && w.turnLog().size() == 6);
+  // Index 5 is valid in both turns and would finish the current turn early.
+  w.events().raise(LogReveal{{}, w.battleId(), previousTurn, 5}, h.tick);
+  h.idle(1);
+  req(w.revealedLog() == visible);
+  req(w.phase() == Phase::Resolve && w.shown(Side::Warden).hp == 30);
+  h.idle(29);
+  req(w.revealedLog().back() == "CINDREL USED EMBER LASH");
+}
 } // namespace
 
 int main() {
@@ -82,5 +102,6 @@ int main() {
         req(paced(start, delay) == reference);
     stale(true);
     stale(false);
+    previousTurnReveal();
   });
 }
