@@ -67,3 +67,7 @@ if(Python3_FOUND)
         "${CMAKE_CURRENT_SOURCE_DIR}/diff_report_test.py"
         "${PROJECT_SOURCE_DIR}/tools/diff_report.py")
 endif()
+
+add_hollowkin_test(layout)
+target_compile_definitions(hollowkin_layout_tests PRIVATE
+    HOLLOWKIN_ASSET_DIR="${PROJECT_SOURCE_DIR}/assets/hollowkin")
