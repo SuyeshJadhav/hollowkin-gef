@@ -38,7 +38,7 @@ for mode, extra in (('pool', []), ('heap', ['--heap'])):
     text = log.read_text()
     if code != 0:
         fail(f'{mode}: exit code {code}, see {log}')
-    for needle in (f'hollowkin: start mode={mode}', 'hollowkin: draft locked',
+    for needle in (f'hollowkin: start mode={mode}', f'hollowkin: draft locked mode={mode} ',
                    'hollowkin: move used', 'hollowkin: restart to draft'):
         if needle not in text:
             fail(f'{mode}: log lacks "{needle}", see {log}')

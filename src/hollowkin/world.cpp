@@ -116,10 +116,10 @@ bool BattleWorld::lockDraft(engine::Scene &scene, std::int64_t) {
   shown_ = {panel(Side::Player), panel(Side::Warden)};
   enterPhase(Phase::Choose);
   refreshHud(scene);
-  engine::log::info("hollowkin: draft locked player={},{},{} warden={},{},{} battle={}",
-                    species(player[0]).name, species(player[1]).name, species(player[2]).name,
-                    species(warden[0]).name, species(warden[1]).name, species(warden[2]).name,
-                    battleId_);
+  engine::log::info("hollowkin: draft locked mode={} player={},{},{} warden={},{},{} battle={}",
+                    combatants_.pooled() ? "pool" : "heap", species(player[0]).name,
+                    species(player[1]).name, species(player[2]).name, species(warden[0]).name,
+                    species(warden[1]).name, species(warden[2]).name, battleId_);
   return true;
 }
 
