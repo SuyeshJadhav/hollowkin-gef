@@ -31,7 +31,6 @@ private:
   engine::Timeline realTime_;
   engine::Timeline gameTime_{realTime_, 60};
   engine::Scene scene_;
-  engine::FontId font_{};
   BattleWorld world_;
   // Stop the worker before destroying anything its callbacks reference: keep this last.
   std::unique_ptr<engine::SimulationThread> simulation_;

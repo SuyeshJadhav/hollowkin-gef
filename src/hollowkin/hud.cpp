@@ -19,9 +19,10 @@ constexpr engine::Color kElementColors[] = {{230, 90, 40}, {60, 120, 230}, {240,
 void setText(engine::Scene &scene, engine::EntityId id, engine::FontId font, std::string value) {
   if (value.empty())
     scene.removeText(id);
-  else if (auto *text = scene.getText(id))
+  else if (auto *text = scene.getText(id)) {
     text->val = std::move(value);
-  else
+    text->font = font;
+  } else
     scene.addText(id, {std::move(value), font, kText});
 }
 
@@ -162,7 +163,7 @@ std::pair<int, int> barWidths(int hp, int maxHp, int width) {
   return {fill, width - fill};
 }
 
-HudIds createHud(engine::Scene &scene, engine::FontId font, const SpriteSet &sprites) {
+HudIds createHud(engine::Scene &scene, HudFonts fonts, const SpriteSet &sprites) {
   const auto at = [&](float x, float y) {
     const auto id = scene.createEntity();
     scene.transform(id).position = {x, y};
@@ -173,7 +174,7 @@ HudIds createHud(engine::Scene &scene, engine::FontId font, const SpriteSet &spr
                     at(x + 60, y + 100), std::nullopt};
   };
   HudIds ids{};
-  ids.font = font;
+  ids.fonts = fonts;
   ids.title = at(64, 24);
   ids.pool = at(1500, 24);
   ids.hint = at(64, 1000);
@@ -205,7 +206,7 @@ void updateHud(engine::Scene &scene, const HudIds &ids, const BattleWorld &world
       scene.remove<HudBackground>(*ids.background);
   }
   const auto text = [&](engine::EntityId id, std::string value) {
-    setText(scene, id, ids.font, std::move(value));
+    setText(scene, id, ids.fonts.body, std::move(value));
   };
   text(ids.title, "HOLLOWKIN");
   text(ids.pool, poolLabel(world.poolUsage()));
@@ -215,7 +216,7 @@ void updateHud(engine::Scene &scene, const HudIds &ids, const BattleWorld &world
   text(ids.refusal, world.switchRefused() ? "CANNOT SWITCH" : "");
   text(ids.banner, world.phase() == Phase::Result ? outcomeBanner(world.outcome()) : "");
   for (Side side : {Side::Player, Side::Warden})
-    updatePanel(scene, ids.panels[static_cast<std::size_t>(side)], ids.font, world, side,
+    updatePanel(scene, ids.panels[static_cast<std::size_t>(side)], ids.fonts.body, world, side,
                 ids.sprites);
   for (int i = 0; i < kRosterSize; ++i)
     text(ids.rows[i], listRow(world, i));

@@ -71,3 +71,7 @@ endif()
 add_hollowkin_test(layout)
 target_compile_definitions(hollowkin_layout_tests PRIVATE
     HOLLOWKIN_ASSET_DIR="${PROJECT_SOURCE_DIR}/assets/hollowkin")
+
+add_hollowkin_test(ui_assets)
+target_compile_definitions(hollowkin_ui_assets_tests PRIVATE
+    HOLLOWKIN_ASSET_DIR="${PROJECT_SOURCE_DIR}/assets/hollowkin")

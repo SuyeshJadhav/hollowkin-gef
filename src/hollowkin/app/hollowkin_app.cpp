@@ -31,7 +31,8 @@ HollowkinApp::HollowkinApp(Options options)
 }
 
 void HollowkinApp::run() {
-  font_ = loadHudFont(renderer_);
+  const HudFonts fonts{loadHudFont(renderer_), renderer_.loadFont(GAME_FONT_PATH, 18.f),
+                       renderer_.loadFont(GAME_FONT_PATH, 48.f)};
   const auto sprites = loadSprites(renderer_, HOLLOWKIN_ASSET_DIR);
   const auto loaded = [](const auto &textures) {
     return std::ranges::count_if(textures, [](const auto &texture) { return texture.has_value(); });
@@ -48,8 +49,8 @@ void HollowkinApp::run() {
         world_.step(ctx.scene, ctx.keyboard, ctx.previousKeyboard, ctx.tick, ctx.dt);
       });
   // The world and its HUD are created on the sim thread, where the Scene lives.
-  simulation_->post([this, sprites](engine::Scene &scene, engine::Timeline &time) {
-    world_.attachHud(scene, font_, sprites);
+  simulation_->post([this, fonts, sprites](engine::Scene &scene, engine::Timeline &time) {
+    world_.attachHud(scene, fonts, sprites);
     world_.start(scene, time.now());
   });
   simulation_->start();

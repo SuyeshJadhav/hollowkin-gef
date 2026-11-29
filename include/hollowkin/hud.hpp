@@ -35,8 +35,14 @@ struct HudBackground {
   engine::TextureId texture;
 };
 
+struct HudFonts {
+  engine::FontId body;
+  engine::FontId small = body;
+  engine::FontId large = body;
+};
+
 struct HudIds {
-  engine::FontId font;
+  HudFonts fonts;
   engine::EntityId title, pool, hint, refusal, banner;
   std::array<PanelIds, 2> panels;
   SpriteSet sprites;
@@ -45,6 +51,6 @@ struct HudIds {
   std::optional<engine::EntityId> background;
 };
 
-HudIds createHud(engine::Scene &scene, engine::FontId font, const SpriteSet &sprites = {});
+HudIds createHud(engine::Scene &scene, HudFonts fonts, const SpriteSet &sprites = {});
 void updateHud(engine::Scene &scene, const HudIds &ids, const BattleWorld &world);
 } // namespace hollowkin
