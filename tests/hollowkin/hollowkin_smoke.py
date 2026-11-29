@@ -17,6 +17,8 @@ out = Path('app-smoke-hollowkin')
 out.mkdir(parents=True, exist_ok=True)
 env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_RENDER_DRIVER='software',
            SDL_AUDIODRIVER='dummy')
+asset_dir = Path(__file__).resolve().parents[2] / 'assets' / 'hollowkin'
+expected_sprites = 12 if asset_dir.is_dir() else 0
 
 
 def fail(detail):
@@ -39,9 +41,12 @@ for mode, extra in (('pool', []), ('heap', ['--heap'])):
     if code != 0:
         fail(f'{mode}: exit code {code}, see {log}')
     for needle in (f'hollowkin: start mode={mode}', f'hollowkin: draft locked mode={mode} ',
-                   'hollowkin: move used', 'hollowkin: restart to draft'):
+                   'hollowkin: move used', 'hollowkin: restart to draft',
+                   f'hollowkin: sprites loaded {expected_sprites}/12'):
         if needle not in text:
             fail(f'{mode}: log lacks "{needle}", see {log}')
+    if text.count('hollowkin: sprites loaded ') != 1:
+        fail(f'{mode}: expected one sprite load, see {log}')
     if text.count("hollowkin: move used CINDREL EMBER LASH") != 2:
         fail(f"{mode}: expected two player moves, see {log}")
     if '[error]' in text:

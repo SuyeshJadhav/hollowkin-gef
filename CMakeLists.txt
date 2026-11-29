@@ -75,6 +75,7 @@ set(HOLLOWKIN_APP_SOURCES
 )
 list(TRANSFORM HOLLOWKIN_APP_SOURCES PREPEND "${PROJECT_SOURCE_DIR}/")
 set(HOLLOWKIN_APP_DEFINITIONS GAME_FONT_PATH="${GAME_HUD_FONT}")
+list(APPEND HOLLOWKIN_APP_DEFINITIONS HOLLOWKIN_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/hollowkin/")
 add_executable(hollowkin src/hollowkin/app/main.cpp ${HOLLOWKIN_APP_SOURCES})
 target_link_libraries(hollowkin PRIVATE hollowkin_core)
 target_compile_definitions(hollowkin PRIVATE ${HOLLOWKIN_APP_DEFINITIONS})

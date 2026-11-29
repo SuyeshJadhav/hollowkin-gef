@@ -87,3 +87,13 @@ the C++ files in relative-path order. For each pair, the percentage different
 is 100 times the added and deleted line count divided by the two streams'
 combined length. The report also shows the line overlap across all three games
 and the engine line count divided by the combined game and engine line count.
+
+### Battle sprites
+
+During battle, the player's active spirit shows its back view and the Warden's
+shows its front view. If a sprite file is missing or unreadable, the spirit
+still has its type-coloured chip. The art is CC0 by isaiah658.
+[Sprite credits](assets/hollowkin/CREDITS.md)
+
+The Ground spirit formerly named Burrowl is now Craggol to match its rock-golem
+sprite.
