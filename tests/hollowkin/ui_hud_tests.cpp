@@ -53,9 +53,8 @@ const engine::Text *textAt(const engine::Scene &s, int x, int y) {
   return nullptr;
 }
 
-void checkDraft() {
+void checkDraft(const UiSet &ui) {
   Harness h;
-  const auto ui = fakeUi();
   const auto sprites = fakeSprites();
   const HudFonts fonts{3, 4, 5};
   h.world.attachHud(h.scene, fonts, sprites, ui);
@@ -69,6 +68,8 @@ void checkDraft() {
     req(panelAt(h.scene, layout::preview) == ui[Art::Preview]);
     const auto *preview = shapeAt(h.scene, layout::previewSprite);
     req(preview && preview->texture == sprites.front[focused]);
+    const auto *previewName = textAt(h.scene, layout::previewSprite.x, layout::preview.y + 278);
+    req(previewName && previewName->font == fonts.body && previewName->val == nameLabel(focused));
     for (int row = 0; row < kSpeciesCount; ++row) {
       const auto it = std::ranges::find(picks, row);
       const int pick = it == picks.end() ? 0 : int(it - picks.begin()) + 1;
@@ -117,6 +118,7 @@ void checkDraft() {
     req(h.world.phase() == Phase::Choose);
     req(!panelAt(h.scene, layout::draftTitle) && !panelAt(h.scene, layout::preview));
     req(!shapeAt(h.scene, layout::previewSprite) && !shapeAt(h.scene, layout::cardBadges[4]));
+    req(!textAt(h.scene, layout::previewSprite.x, layout::preview.y + 278));
     h.tap(SC::SDL_SCANCODE_R);
     verify(0, {-1, -1, -1});
     draftKeys(h, {0, 5, 2});
@@ -284,6 +286,7 @@ void checkResult() {
 
   h.tap(SC::SDL_SCANCODE_R);
   req(h.world.phase() == Phase::Draft && h.scene.transforms().size() == entities);
+  req(!textAt(h.scene, keyRect.x - 52, keyRect.y + 5));
   absent();
 }
 
@@ -305,9 +308,12 @@ void checkFallback() {
 
 int main() {
   return test::run([] {
-    checkDraft();
+    auto ui = fakeUi();
+    checkDraft(ui);
     checkBattle();
     checkResult();
     checkFallback();
+    ui.textures[static_cast<std::size_t>(Art::Preview)].reset();
+    checkDraft(ui);
   });
 }

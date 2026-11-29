@@ -30,6 +30,10 @@ void dimensions() {
     int w = 0, h = 0;
     req(static_cast<bool>(manifest >> name >> w >> h));
     req(name == image.name && w == image.size.w && h == image.size.h);
+    if (name == "button" || name == "button_focus") {
+      for (const auto button : buttons)
+        req(button.w == w && button.h == h);
+    }
     std::ifstream png(dir / (name + ".png"), std::ios::binary);
     std::array<unsigned char, 26> header{};
     req(static_cast<bool>(png.read(reinterpret_cast<char *>(header.data()), header.size())));

@@ -96,11 +96,10 @@ void updateDraftUi(engine::Scene &scene, const HudIds &ids, const BattleWorld &w
   }
 
   const int focused = world.cursor();
-  const auto preview = art(Art::Preview);
-  setUnderlay(scene, draft.preview, layout::preview, preview);
+  setUnderlay(scene, draft.preview, layout::preview, art(Art::Preview));
   setTexture(scene, draft.previewSprite, layout::previewSprite,
-             preview ? ids.sprites.front[focused] : std::nullopt);
-  setText(scene, draft.previewName, ids.fonts.body, preview ? nameLabel(focused) : "");
+             active ? ids.sprites.front[focused] : std::nullopt);
+  setText(scene, draft.previewName, ids.fonts.body, active ? nameLabel(focused) : "");
 
   const auto picks = world.draft().playerParty();
   const bool slotsVisible = active && (ui[Art::Slot] || ui[Art::SlotFilled]);

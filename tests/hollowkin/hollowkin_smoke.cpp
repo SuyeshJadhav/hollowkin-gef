@@ -105,12 +105,15 @@ void checkBackgroundLayer(const char *fixture) {
   sprites.battleBackground = renderer.loadTexture(fixture);
   h.world.attachHud(h.scene, loadHudFont(renderer), sprites);
   req(hollowkin_test::picksApi(h, {0, 1, 2}));
-  // The simulation hands the renderer a scene copy, which can reorder Shape components.
-  drawFrame(renderer, engine::Scene(h.scene));
-
-  const std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
-      SDL_RenderReadPixels(windowRenderer(), nullptr), SDL_DestroySurface);
-  req(pixels && pixels->w == width && pixels->h == height);
+  const auto drawSnapshot = [&](const engine::Scene &scene) {
+    // The simulation hands the renderer a scene copy, which can reorder Shape components.
+    drawFrame(renderer, engine::Scene(scene));
+    std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+        SDL_RenderReadPixels(windowRenderer(), nullptr), SDL_DestroySurface);
+    req(pixels && pixels->w == width && pixels->h == height);
+    return pixels;
+  };
+  auto pixels = drawSnapshot(h.scene);
   const auto pixelAt = [&](int x, int y) {
     std::array<Uint8, 3> rgb{};
     req(SDL_ReadSurfacePixel(pixels.get(), x, y, &rgb[0], &rgb[1], &rgb[2], nullptr));
@@ -127,20 +130,29 @@ void checkBackgroundLayer(const char *fixture) {
   UiSet ui;
   fill(nullptr, backdrop);
   req(SDL_SaveBMP(background.get(), fixture));
-  ui.textures[static_cast<std::size_t>(layout::Art::CardFocus)] = renderer.loadTexture(fixture);
+  ui.textures.fill(renderer.loadTexture(fixture));
+  ui.textures[static_cast<std::size_t>(layout::Art::Preview)].reset();
   fill(nullptr, rightEdge);
   req(SDL_SaveBMP(background.get(), fixture));
   SpriteSet draftSprites{};
   draftSprites.front[0] = renderer.loadTexture(fixture);
   hollowkin_test::Harness draft;
   draft.world.attachHud(draft.scene, HudFonts{loadHudFont(renderer)}, draftSprites, ui);
-  drawFrame(renderer, engine::Scene(draft.scene));
-  const SDL_Rect sample{layout::cardSprites[0].x + 32, layout::cardSprites[0].y + 32, 1, 1};
-  const std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> draftPixel(
-      SDL_RenderReadPixels(windowRenderer(), &sample), SDL_DestroySurface);
-  std::array<Uint8, 3> rgb{};
-  req(draftPixel && SDL_ReadSurfacePixel(draftPixel.get(), 0, 0, &rgb[0], &rgb[1], &rgb[2], nullptr));
-  req(rgb == rightEdge);
+  pixels = drawSnapshot(draft.scene);
+  const auto cardSprite = layout::cardSprites[0];
+  req(pixelAt(cardSprite.x + 32, cardSprite.y + 32) == rightEdge);
+  const auto previewSprite = layout::previewSprite;
+  req(pixelAt(previewSprite.x + 128, previewSprite.y + 128) == rightEdge);
+
+  ui.textures[static_cast<std::size_t>(layout::Art::Button)] = draftSprites.front[0];
+  ui.textures[static_cast<std::size_t>(layout::Art::ButtonFocus)] = draftSprites.front[0];
+  hollowkin_test::Harness battle;
+  battle.world.attachHud(battle.scene, HudFonts{loadHudFont(renderer)}, {}, ui);
+  req(hollowkin_test::picksApi(battle, {0, 1, 2}));
+  pixels = drawSnapshot(battle.scene);
+  req(pixelAt(layout::command.x + 10, layout::command.y + 10) == backdrop);
+  for (const auto button : layout::buttons)
+    req(pixelAt(button.x + 10, button.y + 10) == rightEdge);
 }
 
 void tap(SDL_Scancode key) {
