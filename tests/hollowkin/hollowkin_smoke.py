@@ -14,7 +14,9 @@ out = Path('app-smoke-hollowkin')
 out.mkdir(parents=True, exist_ok=True)
 env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_RENDER_DRIVER='software',
            SDL_AUDIODRIVER='dummy')
+# Resolve the intended source-tree directory independently of the probe.
 asset_dir = Path(__file__).resolve().parents[2] / 'assets' / 'hollowkin'
+species_names = ('cindrel', 'brookel', 'sparkit', 'thornet', 'craggol', 'mimkin')
 
 
 def fail(detail):
@@ -28,23 +30,22 @@ def check_sprites(text, mode, log):
     if draft is None:
         fail(f'{mode}: no locked draft roster, see {log}')
     player, warden = (party.lower().split(',') for party in draft.groups())
-    expected = {f'{name}_{view}.png' for name in player + warden
-                for view in ('front', 'back')}
-    warnings = re.findall(r'hollowkin: could not load sprite (\S+) in ', text)
-    unavailable = set(warnings)
-    missing = {name for name in expected if not (asset_dir / name).is_file()}
-    if (len(expected) != 12 or len(warnings) != len(unavailable)
-            or not missing <= unavailable <= expected):
-        fail(f'{mode}: unexpected sprite load warnings, see {log}')
+    if set(player + warden) != set(species_names):
+        fail(f'{mode}: unexpected draft roster, see {log}')
     counts = re.findall(r'hollowkin: sprites loaded (\d+/\d+)', text)
-    if counts != [f'{len(expected - unavailable)}/12']:
-        fail(f'{mode}: expected one sprite load with a count matching the warnings, see {log}')
+    if counts != ['12/12']:
+        fail(f'{mode}: expected one sprite load of 12/12, got {counts}, see {log}')
+    if 'hollowkin: could not load sprite ' in text:
+        fail(f'{mode}: unexpected sprite load warnings, see {log}')
     active = re.findall(r'hollowkin: active sprites player=(true|false) warden=(true|false)', text)
-    player_shown = f'{player[0]}_back.png' not in unavailable
-    warden_shown = f'{warden[0]}_front.png' not in unavailable
-    if active != [(str(player_shown).lower(), str(warden_shown).lower())]:
-        fail(f'{mode}: expected HUD sprites player={player_shown} warden={warden_shown}, see {log}')
+    if active != [('true', 'true')]:
+        fail(f'{mode}: expected HUD sprites player=True warden=True, see {log}')
 
+
+expected_files = [f'{name}_{view}.png' for name in species_names for view in ('front', 'back')]
+missing = [name for name in expected_files if not (asset_dir / name).is_file()]
+if missing:
+    fail(f'missing sprites in {asset_dir}: {", ".join(missing)}')
 
 layout_log = out / 'result-layout.log'
 with layout_log.open('w') as handle:
