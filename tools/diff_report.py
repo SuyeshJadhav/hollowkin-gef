@@ -1,4 +1,4 @@
-"""Compare the three games' normalized C++ line streams."""
+"""Compare the normalized C++ line streams of three standalone game repositories."""
 import argparse
 from collections import Counter
 from difflib import SequenceMatcher
@@ -50,12 +50,12 @@ def compare(old, new):
     }
 
 
-def build_report(root, engine):
+def build_report(platformer, invaders, hollowkin, engine):
     games = {
-        "platformer": read_lines(root, ("src", "include/robot_factory_escape"),
+        "platformer": read_lines(platformer, ("src", "include/robot_factory_escape"),
                                  ("src/space_invaders", "src/hollowkin")),
-        "invaders": read_lines(root, ("src/space_invaders", "include/space_invaders")),
-        "hollowkin": read_lines(root, ("src/hollowkin", "include/hollowkin")),
+        "invaders": read_lines(invaders, ("src/space_invaders", "include/space_invaders")),
+        "hollowkin": read_lines(hollowkin, ("src/hollowkin", "include/hollowkin")),
     }
     pairs = {
         f"{old}_vs_{new}": compare(games[old], games[new])
@@ -107,15 +107,22 @@ def print_markdown(report):
 
 
 def main():
+    here = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine", type=Path, required=True, help="GEF engine checkout")
+    parser.add_argument("--platformer", type=Path, default=here.parent / "robot-factory-escape",
+                        help="platformer repository (default: sibling robot-factory-escape)")
+    parser.add_argument("--invaders", type=Path, default=here.parent / "space-invaders-gef",
+                        help="Space Invaders repository (default: sibling space-invaders-gef)")
+    parser.add_argument("--hollowkin", type=Path, default=here,
+                        help="Hollowkin repository (default: this repository)")
     parser.add_argument("--json", type=Path, help="write the same metrics as JSON")
     args = parser.parse_args()
-    if not args.engine.is_dir():
-        parser.error(f"engine directory does not exist: {args.engine}")
+    for name in ("engine", "platformer", "invaders", "hollowkin"):
+        if not getattr(args, name).is_dir():
+            parser.error(f"{name} directory does not exist: {getattr(args, name)}")
 
-    root = Path(__file__).resolve().parents[1]
-    report = build_report(root, args.engine)
+    report = build_report(args.platformer, args.invaders, args.hollowkin, args.engine)
     print_markdown(report)
     if args.json is not None:
         args.json.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

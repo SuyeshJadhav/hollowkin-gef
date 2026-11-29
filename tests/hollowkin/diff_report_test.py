@@ -23,7 +23,8 @@ def report(root, script):
     output = root / "report.json"
     result = subprocess.run(
         [sys.executable, str(script), "--engine", str(root / "engine"),
-         "--json", str(output)],
+         "--platformer", str(root / "plat"), "--invaders", str(root / "inv"),
+         "--hollowkin", str(root / "hk"), "--json", str(output)],
         cwd=root, capture_output=True, text=True,
     )
     require(result.returncode == 0, f"exit {result.returncode}: {result.stderr}")
@@ -41,11 +42,11 @@ def main():
         script.parent.mkdir()
         shutil.copyfile(source, script)
 
-        write(root, "src/app/game.cpp", "int a;\nint b;\n\n  int c;  \nint d;\n")
-        write(root, "src/space_invaders/w.cpp", "int a;\nint x;\nint c;\n")
-        write(root, "src/hollowkin/w.cpp", "int a;\nint b;\nint y;\n")
-        write(root, "src/hollowkin/readme.txt", "int q;")
-        write(root, "tests/hollowkin/t_tests.cpp", "int t;")
+        write(root, "plat/src/app/game.cpp", "int a;\nint b;\n\n  int c;  \nint d;\n")
+        write(root, "inv/src/space_invaders/w.cpp", "int a;\nint x;\nint c;\n")
+        write(root, "hk/src/hollowkin/w.cpp", "int a;\nint b;\nint y;\n")
+        write(root, "hk/src/hollowkin/readme.txt", "int q;")
+        write(root, "hk/tests/hollowkin/t_tests.cpp", "int t;")
         write(root, "engine/include/engine/e.hpp", "".join(f"int e{i};\n" for i in range(6)))
 
         actual = report(root, script)
@@ -67,10 +68,10 @@ def main():
             "invaders_share": 66.67, "hollowkin_share": 66.67,
         }, f"engine: {actual['engine']}")
 
-        write(root, "include/robot_factory_escape/a.hpp", "int a;\n")
-        write(root, "src/app/game.cpp", "int b;\n")
-        write(root, "include/space_invaders/b.h", "int b;\n")
-        write(root, "src/space_invaders/w.cpp", "int a;\n")
+        write(root, "plat/include/robot_factory_escape/a.hpp", "int a;\n")
+        write(root, "plat/src/app/game.cpp", "int b;\n")
+        write(root, "inv/include/space_invaders/b.h", "int b;\n")
+        write(root, "inv/src/space_invaders/w.cpp", "int a;\n")
         pairs = report(root, script)["pairs"]
         require(pairs["platformer_vs_hollowkin"]["matched"] == 2,
                 "include/ must sort before src/")

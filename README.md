@@ -72,8 +72,11 @@ ctest --test-dir build --output-on-failure
 
 ### Source comparison
 
-The diff report compares normalized C++ source across the three games and
-reports the engine's share of each combined source line count.
+The diff report compares normalized C++ source across the three standalone game
+repositories and reports the engine's share of each combined source line count.
+The platformer and Space Invaders repositories default to siblings of this one
+(`../robot-factory-escape`, `../space-invaders-gef`); pass `--platformer` and
+`--invaders` to point elsewhere.
 
 ```sh
 python3 tools/diff_report.py --engine ../GEF_engine --json diff-report.json
