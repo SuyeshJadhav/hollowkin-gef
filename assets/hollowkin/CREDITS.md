@@ -35,5 +35,6 @@ The UI panels, cards, buttons, bars and chips in `ui/` are original work of this
 
 The game text uses `SuperBouncer.ttf` ("Super Bouncer" by fsuarez913, distributed through dafont.com), which is
 supplied with the GEF engine examples and is loaded at runtime from the engine checkout; it is not part of this
-repository. The font is not CC0. Check the terms on its dafont.com listing before redistributing it:
+repository. The font is not CC0. Its dafont.com listing offers it as freeware (free for personal and commercial use) but states no
+licence for redistributing the font file, so this repository does not include it. Terms:
 https://www.dafont.com/super-bouncer.font
