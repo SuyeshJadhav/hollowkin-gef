@@ -52,3 +52,5 @@ if(Python3_FOUND AND CMAKE_SYSTEM_NAME STREQUAL "Linux"
         "${CMAKE_CURRENT_SOURCE_DIR}/hollowkin_smoke.py" --probe "$<TARGET_FILE:hollowkin_smoke_probe>")
     set_tests_properties(hollowkin_app_smoke PROPERTIES TIMEOUT 150 RUN_SERIAL TRUE LABELS app)
 endif()
+
+add_hollowkin_test(transcript)
