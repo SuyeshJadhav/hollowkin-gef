@@ -32,6 +32,8 @@ void checkMissing(engine::Renderer &renderer, const fs::path &dir) {
     req(!sprites.front[id].has_value());
     req(!sprites.back[id].has_value());
   }
+  req(!sprites.draftBackground.has_value());
+  req(!sprites.battleBackground.has_value());
 }
 
 void checkBundled(engine::Renderer &renderer, const fs::path &assets, const fs::path &partial) {
@@ -59,6 +61,28 @@ void checkBundled(engine::Renderer &renderer, const fs::path &assets, const fs::
   std::ofstream(removed) << "invalid PNG";
   checkPartial();
 }
+
+void checkBackgrounds(engine::Renderer &renderer, const fs::path &assets, const fs::path &partial) {
+  const auto bundled = loadSprites(renderer, assets.string());
+  req(bundled.draftBackground.has_value());
+  req(bundled.battleBackground.has_value());
+  req(bundled.draftBackground != bundled.battleBackground);
+
+  const fs::path backgrounds = "backgrounds";
+  const auto draft = backgrounds / "draft.png";
+  const auto battle = backgrounds / "battle.png";
+  req(fs::create_directory(partial / backgrounds));
+  req(fs::copy_file(assets / draft, partial / draft));
+  const auto draftOnly = loadSprites(renderer, partial.string());
+  req(draftOnly.draftBackground.has_value());
+  req(!draftOnly.battleBackground.has_value());
+
+  req(fs::copy_file(assets / battle, partial / battle));
+  std::ofstream(partial / draft, std::ios::trunc) << "invalid PNG";
+  const auto battleOnly = loadSprites(renderer, partial.string());
+  req(!battleOnly.draftBackground.has_value());
+  req(battleOnly.battleBackground.has_value());
+}
 } // namespace
 
 int main() {
@@ -68,7 +92,9 @@ int main() {
     const Fixture fixture;
     checkMissing(renderer, fixture.dir / "missing");
     const fs::path assets = HOLLOWKIN_ASSET_DIR;
-    if (fs::exists(assets))
+    if (fs::exists(assets)) {
       checkBundled(renderer, assets, fixture.dir);
+      checkBackgrounds(renderer, assets, fixture.dir);
+    }
   });
 }

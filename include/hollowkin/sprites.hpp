@@ -15,6 +15,7 @@ class Renderer;
 namespace hollowkin {
 struct SpriteSet {
   std::array<std::optional<engine::TextureId>, kSpeciesCount> front, back;
+  std::optional<engine::TextureId> draftBackground, battleBackground;
 };
 
 SpriteSet loadSprites(engine::Renderer &renderer, const std::string &dir);
