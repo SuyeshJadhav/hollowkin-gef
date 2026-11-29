@@ -22,10 +22,7 @@ BattleWorld::BattleWorld(Config config, AllocationMode mode, std::unique_ptr<Dra
     : config_(config), draws_(std::move(draws)), combatants_(makeAllocator(mode)) {
 
   events_.subscribe<engine::events::inputEvent>(
-      [this](const engine::events::inputEvent &event, engine::Scene &) {
-        if (event.pressed && event.key == engine::SC::SDL_SCANCODE_R)
-          requestRestart();
-      });
+      [this](const auto &e, engine::Scene &scene) { onInput(e, scene); });
 
   const auto dispatch = [this](const auto &event, engine::Scene &) { on(event); };
   events_.subscribe<TurnCommitted>(dispatch);
@@ -72,7 +69,7 @@ void BattleWorld::openDraft() {
   revealed_.clear();
   shown_ = {};
   active_ = {-1, -1};
-  phase_ = Phase::Draft;
+  enterPhase(Phase::Draft);
   turnId_ = 0;
   restartPending_ = false;
   ++battleId_;
@@ -100,7 +97,7 @@ bool BattleWorld::lockDraft(engine::Scene &, std::int64_t) {
   }
   active_ = {0, kPartySize};
   shown_ = {panel(Side::Player), panel(Side::Warden)};
-  phase_ = Phase::Choose;
+  enterPhase(Phase::Choose);
   engine::log::info("hollowkin: draft locked player={},{},{} warden={},{},{} battle={}",
                     species(player[0]).name, species(player[1]).name, species(player[2]).name,
                     species(warden[0]).name, species(warden[1]).name, species(warden[2]).name,

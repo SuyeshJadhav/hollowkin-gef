@@ -12,6 +12,8 @@
 
 namespace engine { class KeyboardState; }
 
+namespace engine::events { struct inputEvent; }
+
 namespace hollowkin {
 class BattleWorld {
 public:
@@ -39,6 +41,10 @@ public:
 
   DraftState &draft() { return draft_; }
   const DraftState &draft() const { return draft_; }
+  Menu menu() const { return menu_; }
+  int cursor() const { return cursor_; }
+  bool switchRefused() const { return switchRefused_; }
+  int benchSlot(int row) const;
   Phase phase() const { return phase_; }
   int battleId() const { return battleId_; }
   int turnId() const { return turnId_; }
@@ -52,6 +58,9 @@ public:
 
 private:
   void openDraft();
+  void enterPhase(Phase phase);
+  void openMenu(Menu menu);
+  void onInput(const engine::events::inputEvent &e, engine::Scene &scene);
   void restartToDraft();
   void releaseCombatants() noexcept;
 
@@ -87,6 +96,9 @@ private:
   std::array<int, 2> active_{-1, -1};
   DraftState draft_;
   Phase phase_ = Phase::Draft;
+  Menu menu_ = Menu::Moves;
+  int cursor_ = 0;
+  bool switchRefused_ = false;
   int battleId_ = 0, turnId_ = 0;
   int playerChoice_ = 0, wardenMove_ = 0;
   bool switching_ = false;

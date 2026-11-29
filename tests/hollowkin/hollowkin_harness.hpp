@@ -4,6 +4,7 @@
 #include <engine/entity.hpp>
 #include <engine/keyboardState.hpp>
 
+#include <cstdlib>
 #include <initializer_list>
 #include <utility>
 
@@ -55,6 +56,21 @@ struct Harness {
     step(K());
   }
 };
+
+inline void draftKeys(Harness &h, hollowkin::Party picks) {
+  for (int id : picks) {
+    const int steps = id - h.world.cursor();
+    for (int i = 0; i < std::abs(steps); ++i)
+      h.tap(steps > 0 ? SC::SDL_SCANCODE_DOWN : SC::SDL_SCANCODE_UP);
+    h.tap(SC::SDL_SCANCODE_RETURN);
+  }
+}
+
+inline bool waitPhase(Harness &h, hollowkin::Phase phase) {
+  for (int i = 0; i < 2000 && h.world.phase() != phase; ++i)
+    h.idle(1);
+  return h.world.phase() == phase;
+}
 
 inline bool picksApi(Harness &h, hollowkin::Party picks) {
   for (int id : picks)

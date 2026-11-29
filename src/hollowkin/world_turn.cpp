@@ -34,7 +34,7 @@ bool BattleWorld::submitSwitch(int slot, std::int64_t tick) {
       !canSwitch(party(Side::Player), slot))
     return false;
   if (phase_ == Phase::ForcedReplace) {
-    phase_ = Phase::Resolve;
+    enterPhase(Phase::Resolve);
     events_.raise(SwitchExecuted{{}, battleId_, turnId_, Side::Player, slot, true},
                   tick, kSwitchPriority);
   } else {
@@ -51,7 +51,7 @@ void BattleWorld::commit(int choice, bool switching, std::int64_t tick) {
   wardenMove_ = species(w.species).moves[chooseWardenMove(w.species, p.species)];
   ++turnId_;
   lines_.clear();
-  phase_ = Phase::Resolve;
+  enterPhase(Phase::Resolve);
   events_.raise(TurnCommitted{{}, battleId_, turnId_}, tick);
 }
 
@@ -93,7 +93,7 @@ void BattleWorld::on(const SwitchExecuted &e) {
   } else if (e.forced) {
     appendLine("GO " + incoming);
     showLine(lines_.back());
-    phase_ = Phase::Choose;
+    enterPhase(Phase::Choose);
   } else {
     appendLine("COME BACK " + previous + "! GO " + incoming);
   }

@@ -28,10 +28,10 @@ void BattleWorld::showLine(const LogLine &line) {
 void BattleWorld::finishTurn() {
   const int count = static_cast<int>(lines_.size());
   if (count == 0) {
-    phase_ = nextPhase_;
+    enterPhase(nextPhase_);
     return;
   }
-  phase_ = Phase::Resolve;
+  enterPhase(Phase::Resolve);
   for (int i = 0; i < count; ++i)
     events_.raise(LogReveal{{}, battleId_, turnId_, i},
                   events_.now() + config_.logPaceTicks * (i + 1));
@@ -43,6 +43,6 @@ void BattleWorld::on(const LogReveal &e) {
     return;
   showLine(lines_[e.index]);
   if (static_cast<std::size_t>(e.index + 1) == lines_.size())
-    phase_ = nextPhase_;
+    enterPhase(nextPhase_);
 }
 } // namespace hollowkin
