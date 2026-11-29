@@ -38,3 +38,17 @@ add_hollowkin_test(help COMMAND hollowkin --help)
 set_tests_properties(hollowkin_help PROPERTIES PASS_REGULAR_EXPRESSION "Usage: hollowkin")
 add_hollowkin_test(bad_option COMMAND hollowkin --bogus)
 set_tests_properties(hollowkin_bad_option PROPERTIES WILL_FAIL TRUE)
+
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_FOUND AND CMAKE_SYSTEM_NAME STREQUAL "Linux"
+        AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+    add_executable(hollowkin_smoke_probe hollowkin_smoke.cpp
+        "${PROJECT_SOURCE_DIR}/src/hollowkin/app/main.cpp" ${HOLLOWKIN_APP_SOURCES})
+    target_link_libraries(hollowkin_smoke_probe PRIVATE hollowkin_core SDL3::SDL3)
+    target_compile_definitions(hollowkin_smoke_probe PRIVATE main=game_main
+        ${HOLLOWKIN_APP_DEFINITIONS})
+    target_link_options(hollowkin_smoke_probe PRIVATE "-Wl,--wrap=SDL_GetKeyboardState")
+    add_hollowkin_test(app_smoke COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/hollowkin_smoke.py" --probe "$<TARGET_FILE:hollowkin_smoke_probe>")
+    set_tests_properties(hollowkin_app_smoke PROPERTIES TIMEOUT 150 RUN_SERIAL TRUE LABELS app)
+endif()
