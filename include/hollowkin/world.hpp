@@ -32,6 +32,7 @@ public:
   const std::vector<std::string> &revealedLog() const { return revealed_; }
   std::vector<std::string> turnLog() const;
   const std::vector<std::string> &battleTranscript() const { return transcript_; }
+  PanelState shown(Side side) const { return shown_[static_cast<std::size_t>(side)]; }
   Outcome outcome() const { return outcome_; }
   int drawsConsumed() const { return draws_.count; }
   void requestRestart() { restartPending_ = true; }
@@ -76,6 +77,7 @@ private:
   void on(const DamageDealt &e);
   void on(const TurnEnded &e);
   void on(const BattleEnded &e);
+  void on(const LogReveal &e);
 
   Config config_;
   CountedDraws draws_;
@@ -90,6 +92,7 @@ private:
   bool switching_ = false;
   Outcome outcome_ = Outcome::None;
   Phase nextPhase_ = Phase::Choose;
+  std::array<PanelState, 2> shown_{};
   std::vector<LogLine> lines_;
   std::vector<std::string> transcript_, revealed_;
   bool restartPending_ = false;

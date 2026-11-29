@@ -22,9 +22,27 @@ void BattleWorld::showLine(const LogLine &line) {
   if (revealed_.size() == 4)
     revealed_.erase(revealed_.begin());
   revealed_.push_back(line.text);
+  shown_ = {line.player, line.warden};
 }
 
 void BattleWorld::finishTurn() {
-  phase_ = nextPhase_;
+  const int count = static_cast<int>(lines_.size());
+  if (count == 0) {
+    phase_ = nextPhase_;
+    return;
+  }
+  phase_ = Phase::Resolve;
+  for (int i = 0; i < count; ++i)
+    events_.raise(LogReveal{{}, battleId_, turnId_, i},
+                  events_.now() + config_.logPaceTicks * (i + 1));
+}
+
+void BattleWorld::on(const LogReveal &e) {
+  if (!current(e.battle, e.turn) || phase_ != Phase::Resolve ||
+      e.index < 0 || static_cast<std::size_t>(e.index) >= lines_.size())
+    return;
+  showLine(lines_[e.index]);
+  if (static_cast<std::size_t>(e.index + 1) == lines_.size())
+    phase_ = nextPhase_;
 }
 } // namespace hollowkin

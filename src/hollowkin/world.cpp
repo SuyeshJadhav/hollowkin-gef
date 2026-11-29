@@ -34,7 +34,7 @@ BattleWorld::BattleWorld(Config config, AllocationMode mode, std::unique_ptr<Dra
   events_.subscribe<DamageDealt>(dispatch);
   events_.subscribe<TurnEnded>(dispatch);
   events_.subscribe<BattleEnded>(dispatch);
-  events_.subscribe<LogReveal>([](const LogReveal &, engine::Scene &) {});
+  events_.subscribe<LogReveal>(dispatch);
 }
 
 BattleWorld::CountedDraws::CountedDraws(std::unique_ptr<DrawSource> source)
@@ -70,6 +70,7 @@ void BattleWorld::openDraft() {
   lines_.clear();
   transcript_.clear();
   revealed_.clear();
+  shown_ = {};
   active_ = {-1, -1};
   phase_ = Phase::Draft;
   turnId_ = 0;
@@ -98,6 +99,7 @@ bool BattleWorld::lockDraft(engine::Scene &, std::int64_t) {
     throw;
   }
   active_ = {0, kPartySize};
+  shown_ = {panel(Side::Player), panel(Side::Warden)};
   phase_ = Phase::Choose;
   engine::log::info("hollowkin: draft locked player={},{},{} warden={},{},{} battle={}",
                     species(player[0]).name, species(player[1]).name, species(player[2]).name,
