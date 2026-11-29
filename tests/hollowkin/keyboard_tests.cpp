@@ -54,8 +54,9 @@ void menus() {
   req(w.active(Side::Player) == 2 && w.phase() == Phase::Resolve && w.turnId() == 2);
   h.step(K(SDL_SCANCODE_R));
   req(w.phase() == Phase::Resolve);
-  h.step(K());
-  req(w.phase() == Phase::Draft && w.cursor() == 0 && w.menu() == Menu::Moves);
+  h.step(K(SDL_SCANCODE_DOWN));
+  req(w.phase() == Phase::Draft && w.menu() == Menu::Moves);
+  req(w.cursor() == 1);
 }
 
 void forcedMenu() {
@@ -89,8 +90,11 @@ void fullDuel(AllocationMode mode) {
       h.idle(1);
   }
   req(w.phase() == Phase::Result && w.outcome() != Outcome::None && w.drawsConsumed() > 0);
-  h.tap(SDL_SCANCODE_R);
-  req(w.phase() == Phase::Draft && w.poolUsage().live == 0 && w.draft().count() == 0);
+  h.step(K(SDL_SCANCODE_R));
+  req(w.phase() == Phase::Result);
+  h.step(K(SDL_SCANCODE_RETURN));
+  req(w.phase() == Phase::Draft && w.poolUsage().live == 0);
+  req(w.draft().count() == 1 && w.draft().pickNumber(0) == 1);
 }
 
 } // namespace

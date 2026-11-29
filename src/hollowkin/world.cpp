@@ -146,9 +146,9 @@ void BattleWorld::restartToDraft() {
 
 void BattleWorld::step(engine::Scene &scene, const engine::KeyboardState &now,
                        const engine::KeyboardState &prev, std::int64_t tick, float) {
-  phaseAtTickStart_ = phase_;
   if (std::exchange(restartPending_, false))
     restartToDraft();
+  phaseAtTickStart_ = phase_;
   engine::events::raiseInputEvents(events_, now, prev, tick);
   events_.run(scene, tick);
   refreshHud(scene);
