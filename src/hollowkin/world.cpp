@@ -88,7 +88,10 @@ void BattleWorld::refreshHud(engine::Scene &scene) const {
 }
 
 void BattleWorld::start(engine::Scene &scene, std::int64_t) {
-  openDraft();
+  if (battleId_ == 0)
+    openDraft();
+  else
+    restartToDraft();
   refreshHud(scene);
 }
 

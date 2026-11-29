@@ -54,8 +54,18 @@ int main() {
     {
       Harness h(AllocationMode::Heap);
       req(picksApi(h, {0, 1, 2}));
+      req(h.world.submitMove(0, h.tick));
+      h.idle(1);
+      const auto opening = h.world.turnLog();
+      const auto openingDraws = h.world.drawsConsumed();
+      req(!opening.empty() && openingDraws > 0);
       h.world.start(h.scene, h.tick);
       req(h.world.combatantAllocator().size() == 0 && h.world.battleId() == 2);
+      req(h.world.drawsConsumed() == 0);
+      req(picksApi(h, {0, 1, 2}));
+      req(h.world.submitMove(0, h.tick));
+      h.idle(1);
+      req(h.world.turnLog() == opening && h.world.drawsConsumed() == openingDraws);
     }
     req(BattleCombatant::instances() == base);
 
