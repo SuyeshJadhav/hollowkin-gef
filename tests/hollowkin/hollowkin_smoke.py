@@ -16,8 +16,8 @@ env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_RENDER_DRIVER='software',
            SDL_AUDIODRIVER='dummy')
 # Resolve the intended source-tree directory independently of the probe.
 asset_dir = Path(__file__).resolve().parents[2] / 'assets' / 'hollowkin'
-# The full asset pack is optional. If its directory exists, validate every packaged image.
-bundled = asset_dir.exists()
+# Fall back only when the entire assets directory is absent.
+bundled = asset_dir.parent.exists()
 species_names = ('cindrel', 'brookel', 'sparkit', 'thornet', 'craggol', 'mimkin')
 background_files = ('backgrounds/draft.png', 'backgrounds/battle.png')
 
@@ -65,7 +65,7 @@ if bundled:
         if missing:
             fail(f'missing {kind} in {asset_dir}: {", ".join(missing)}')
 
-for check, extra in (('result-layout', []), ('background-layer', [str(out / 'solid.bmp')])):
+for check, extra in (('result-layout', []), ('background-layer', [str(out / 'background.bmp')])):
     check_log = out / f'{check}.log'
     with check_log.open('w') as handle:
         if subprocess.run([args.probe, f'--check-{check}'] + extra, env=env, stdout=handle,

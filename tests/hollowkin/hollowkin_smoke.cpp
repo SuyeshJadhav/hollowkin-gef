@@ -77,16 +77,28 @@ void checkResultLayout() {
 
 void checkBackgroundLayer(const char *fixture) {
   using namespace hollowkin;
-  engine::Window window("Hollowkin background layer", 1280, 720);
+  constexpr int width = 1280;
+  constexpr int height = 720;
+  engine::Window window("Hollowkin background layer", width, height);
   engine::Renderer renderer(window);
   renderer.setScalingMode(engine::ScalingMode::Proportional);
-  const std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> solid(
-      SDL_CreateSurface(1, 1, SDL_PIXELFORMAT_RGB24), SDL_DestroySurface);
-  req(solid != nullptr);
+  const std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> background(
+      SDL_CreateSurface(width, height, SDL_PIXELFORMAT_RGB24), SDL_DestroySurface);
+  req(background != nullptr);
   const std::array<Uint8, 3> backdrop{147, 19, 161};
-  req(SDL_FillSurfaceRect(solid.get(), nullptr,
-                         SDL_MapSurfaceRGB(solid.get(), backdrop[0], backdrop[1], backdrop[2])));
-  req(SDL_SaveBMP(solid.get(), fixture));
+  const std::array<Uint8, 3> rightEdge{32, 220, 180};
+  const std::array<Uint8, 3> bottomEdge{240, 190, 30};
+  const auto fill = [&](const SDL_Rect *rect, const std::array<Uint8, 3> &rgb) {
+    req(SDL_FillSurfaceRect(background.get(), rect,
+                           SDL_MapSurfaceRGB(background.get(), rgb[0], rgb[1], rgb[2])));
+  };
+  // Distinct edge pixels reveal a texture stretched beyond the window.
+  const SDL_Rect right{width - 1, 0, 1, height};
+  const SDL_Rect bottom{0, height - 1, width, 1};
+  fill(nullptr, backdrop);
+  fill(&right, rightEdge);
+  fill(&bottom, bottomEdge);
+  req(SDL_SaveBMP(background.get(), fixture));
 
   hollowkin_test::Harness h;
   SpriteSet sprites{};
@@ -98,13 +110,16 @@ void checkBackgroundLayer(const char *fixture) {
 
   const std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
       SDL_RenderReadPixels(windowRenderer(), nullptr), SDL_DestroySurface);
-  req(pixels && pixels->w == 1280 && pixels->h == 720);
+  req(pixels && pixels->w == width && pixels->h == height);
   const auto pixelAt = [&](int x, int y) {
     std::array<Uint8, 3> rgb{};
     req(SDL_ReadSurfacePixel(pixels.get(), x, y, &rgb[0], &rgb[1], &rgb[2], nullptr));
     return rgb;
   };
-  req(pixelAt(0, 0) == backdrop && pixelAt(1279, 719) == backdrop);
+  req(pixelAt(0, 0) == backdrop);
+  req(pixelAt(width - 1, 0) == rightEdge);
+  req(pixelAt(0, height - 1) == bottomEdge);
+  req(pixelAt(width - 1, height - 1) == bottomEdge);
   req(pixelAt(75, 300) == std::array<Uint8, 3>{230, 90, 40}); // Player's type swatch.
   req(pixelAt(140, 365) == std::array<Uint8, 3>{80, 200, 90}); // Player's HP bar.
 }
