@@ -74,20 +74,29 @@ ctest --test-dir build --output-on-failure
 ### Source comparison
 
 The diff report compares normalized C++ source across the three standalone game
-repositories and reports the engine's share of each combined source line count.
-The platformer and Space Invaders repositories default to siblings of this one
-(`../robot-factory-escape`, `../space-invaders-gef`); pass `--platformer` and
+repositories and reports each game's pinned engine line count and share of the
+combined game and engine source. Pass the pinned checkouts with
+`--engine-platformer`, `--engine-invaders`, and `--engine-hollowkin`. Each
+defaults to `--engine`. In JSON, `engine_lines_by_game` lists the per-game
+counts and `engine_lines` gives the count for `--engine`.
+The platformer and Space Invaders game repositories default to
+`../robot-factory-escape` and `../space-invaders-gef`. Pass `--platformer` and
 `--invaders` to point elsewhere.
 
 ```sh
-python3 tools/diff_report.py --engine ../GEF_engine --json diff-report.json
+python3 tools/diff_report.py --engine ../GEF_engine \
+  --engine-platformer /path/to/GEF_engine-at-603154b --json diff-report.json
 ```
+
+The audited platformer pin (`603154b`) has 5,841 counted engine lines and a
+74.20% share of the platformer's combined source count.
 
 The report trims whitespace, drops blank lines, keeps comments, and combines
 the C++ files in relative-path order. For each pair, the percentage different
 is 100 times the added and deleted line count divided by the two streams'
-combined length. The report also shows the line overlap across all three games
-and the engine line count divided by the combined game and engine line count.
+combined length. The unordered normalized line-text overlap across all three
+games counts identical normalized text irrespective of order, including many
+lines that are only `}` or `};`, so it does not measure reused logic.
 
 ### Battle sprites
 

@@ -19,17 +19,17 @@ def write(root, relative, content):
     path.write_text(content, encoding="utf-8")
 
 
-def report(root, script):
+def report(root, script, *engine_options):
     output = root / "report.json"
     result = subprocess.run(
         [sys.executable, str(script), "--engine", str(root / "engine"),
          "--platformer", str(root / "plat"), "--invaders", str(root / "inv"),
-         "--hollowkin", str(root / "hk"), "--json", str(output)],
+         "--hollowkin", str(root / "hk"), "--json", str(output), *engine_options],
         cwd=root, capture_output=True, text=True,
     )
     require(result.returncode == 0, f"exit {result.returncode}: {result.stderr}")
     require("| Platformer vs Invaders |" in result.stdout, "missing Markdown pair row")
-    return json.loads(output.read_text(encoding="utf-8"))
+    return json.loads(output.read_text(encoding="utf-8")), result.stdout
 
 
 def main():
@@ -49,7 +49,7 @@ def main():
         write(root, "hk/tests/hollowkin/t_tests.cpp", "int t;")
         write(root, "engine/include/engine/e.hpp", "".join(f"int e{i};\n" for i in range(6)))
 
-        actual = report(root, script)
+        actual, _ = report(root, script)
         columns = ("old_lines", "new_lines", "matched", "deleted", "added",
                    "percent_different", "multiset_matched")
         expected_pairs = {
@@ -67,12 +67,41 @@ def main():
             "engine_lines": 6, "platformer_share": 60.0,
             "invaders_share": 66.67, "hollowkin_share": 66.67,
         }, f"engine: {actual['engine']}")
+        require(actual["engine_lines_by_game"] == {"platformer": 6, "invaders": 6, "hollowkin": 6},
+                f"default engine counts: {actual['engine_lines_by_game']}")
+
+        write(root, "platformer-engine/include/engine/e.hpp", "int a;\nint b;\n")
+        write(root, "invaders-engine/src/e.cpp", "int a;\nint b;\nint c;\n")
+        write(root, "hollowkin-engine/src/e.cpp", "int a;\n")
+        mixed, markdown = report(root, script, "--engine-platformer", str(root / "platformer-engine"))
+        require(mixed["engine"] == {
+            "engine_lines": 6, "platformer_share": 33.33,
+            "invaders_share": 66.67, "hollowkin_share": 66.67,
+        }, f"platformer pin with fallback: {mixed['engine']}")
+        require(mixed["engine_lines_by_game"] == {"platformer": 2, "invaders": 6, "hollowkin": 6},
+                f"mixed engine counts: {mixed['engine_lines_by_game']}")
+        require("| Platformer | 2 | 33.33% |" in markdown, "missing pinned platformer row")
+        require("normalized line-text overlap (unordered)" in markdown.lower(),
+                "missing unordered overlap header")
+        require("only `}` or `};`" in markdown and "does not measure reused logic" in markdown,
+                "missing overlap explanation")
+
+        pinned, _ = report(root, script, "--engine-platformer", str(root / "platformer-engine"),
+                           "--engine-invaders", str(root / "invaders-engine"),
+                           "--engine-hollowkin", str(root / "hollowkin-engine"))
+        require(pinned["engine"] == {
+            "engine_lines": 6, "platformer_share": 33.33,
+            "invaders_share": 50.0, "hollowkin_share": 25.0,
+        }, f"all pins: {pinned['engine']}")
+        require(pinned["engine_lines_by_game"] == {"platformer": 2, "invaders": 3, "hollowkin": 1},
+                f"pinned engine counts: {pinned['engine_lines_by_game']}")
 
         write(root, "plat/include/robot_factory_escape/a.hpp", "int a;\n")
         write(root, "plat/src/app/game.cpp", "int b;\n")
         write(root, "inv/include/space_invaders/b.h", "int b;\n")
         write(root, "inv/src/space_invaders/w.cpp", "int a;\n")
-        pairs = report(root, script)["pairs"]
+        reordered_report, _ = report(root, script)
+        pairs = reordered_report["pairs"]
         require(pairs["platformer_vs_hollowkin"]["matched"] == 2,
                 "include/ must sort before src/")
         reordered = pairs["platformer_vs_invaders"]
