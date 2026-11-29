@@ -29,6 +29,7 @@ public:
   bool lockDraft(engine::Scene &scene, std::int64_t tick);
   bool submitMove(int slot, std::int64_t tick);
   bool submitSwitch(int slot, std::int64_t tick);
+  const std::vector<std::string> &revealedLog() const { return revealed_; }
   std::vector<std::string> turnLog() const;
   const std::vector<std::string> &battleTranscript() const { return transcript_; }
   Outcome outcome() const { return outcome_; }
@@ -67,6 +68,7 @@ private:
   PartyView party(Side side) const;
   PanelState panel(Side side) const;
   void appendLine(std::string text);
+  void showLine(const LogLine &line);
   void finishTurn();
   void on(const TurnCommitted &e);
   void on(const SwitchExecuted &e);
@@ -89,7 +91,7 @@ private:
   Outcome outcome_ = Outcome::None;
   Phase nextPhase_ = Phase::Choose;
   std::vector<LogLine> lines_;
-  std::vector<std::string> transcript_;
+  std::vector<std::string> transcript_, revealed_;
   bool restartPending_ = false;
 };
 } // namespace hollowkin

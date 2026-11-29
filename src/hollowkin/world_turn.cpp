@@ -30,9 +30,16 @@ bool BattleWorld::submitMove(int slot, std::int64_t tick) {
 }
 
 bool BattleWorld::submitSwitch(int slot, std::int64_t tick) {
-  if (phase_ != Phase::Choose || !canSwitch(party(Side::Player), slot))
+  if ((phase_ != Phase::Choose && phase_ != Phase::ForcedReplace) ||
+      !canSwitch(party(Side::Player), slot))
     return false;
-  commit(slot, true, tick);
+  if (phase_ == Phase::ForcedReplace) {
+    phase_ = Phase::Resolve;
+    events_.raise(SwitchExecuted{{}, battleId_, turnId_, Side::Player, slot, true},
+                  tick, kSwitchPriority);
+  } else {
+    commit(slot, true, tick);
+  }
   return true;
 }
 
@@ -83,6 +90,10 @@ void BattleWorld::on(const SwitchExecuted &e) {
   if (e.side == Side::Warden) {
     appendLine("THE WARDEN SENDS OUT " + incoming);
     finishTurn();
+  } else if (e.forced) {
+    appendLine("GO " + incoming);
+    showLine(lines_.back());
+    phase_ = Phase::Choose;
   } else {
     appendLine("COME BACK " + previous + "! GO " + incoming);
   }

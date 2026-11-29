@@ -18,6 +18,12 @@ std::vector<std::string> BattleWorld::turnLog() const {
   return text;
 }
 
+void BattleWorld::showLine(const LogLine &line) {
+  if (revealed_.size() == 4)
+    revealed_.erase(revealed_.begin());
+  revealed_.push_back(line.text);
+}
+
 void BattleWorld::finishTurn() {
   phase_ = nextPhase_;
 }

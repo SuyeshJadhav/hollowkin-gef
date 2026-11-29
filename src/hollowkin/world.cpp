@@ -69,6 +69,7 @@ void BattleWorld::openDraft() {
   outcome_ = Outcome::None;
   lines_.clear();
   transcript_.clear();
+  revealed_.clear();
   active_ = {-1, -1};
   phase_ = Phase::Draft;
   turnId_ = 0;
