@@ -81,7 +81,7 @@ inline constexpr Rect battleLog{628, 352, 612, 174};
 inline constexpr Rect command{32, 554, 1216, 140};
 inline constexpr std::array buttons{Rect{252, 579, 376, 52}, Rect{652, 579, 376, 52}};
 inline constexpr Rect resultBanner{364, 242, 552, 96};
-inline constexpr Rect resultKey{548, 296, 54, 30};
+inline constexpr Rect resultKey{596, 296, 54, 30};
 
 enum class Art {
   DraftTitle,

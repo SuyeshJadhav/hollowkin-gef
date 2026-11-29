@@ -20,6 +20,8 @@ asset_dir = Path(__file__).resolve().parents[2] / 'assets' / 'hollowkin'
 bundled = asset_dir.parent.exists()
 species_names = ('cindrel', 'brookel', 'sparkit', 'thornet', 'craggol', 'mimkin')
 background_files = ('backgrounds/draft.png', 'backgrounds/battle.png')
+ui_dir = asset_dir / 'ui'
+ui_total = 31
 
 
 def fail(detail):
@@ -36,6 +38,22 @@ def check_backgrounds(text, mode, log):
     expected_warnings = () if bundled else background_files
     if sorted(warnings) != sorted(expected_warnings):
         fail(f'{mode}: unexpected background load warnings {warnings}, see {log}')
+
+
+def check_ui(text, mode, log):
+    expected = f'{ui_total if bundled else 0}/{ui_total}'
+    loads = re.findall(r'hollowkin: ui loaded (\d+/\d+) from ([^\r\n]+)', text)
+    counts = [count for count, _ in loads]
+    if counts != [expected]:
+        fail(f'{mode}: expected one UI load of {expected}, got {counts}, see {log}')
+    directory = Path(loads[0][1]).resolve()
+    if directory != ui_dir:
+        fail(f'{mode}: expected UI from {ui_dir}, got {directory}, see {log}')
+    warnings = re.findall(r'hollowkin: could not load UI (\S+) in ', text)
+    if bundled and warnings:
+        fail(f'{mode}: unexpected UI load warnings {warnings}, see {log}')
+    if not bundled and (len(warnings) != ui_total or len(set(warnings)) != ui_total):
+        fail(f'{mode}: expected one warning per missing UI image, got {warnings}, see {log}')
 
 
 def check_sprites(text, mode, log):
@@ -64,6 +82,8 @@ if bundled:
         missing = [name for name in files if not (asset_dir / name).is_file()]
         if missing:
             fail(f'missing {kind} in {asset_dir}: {", ".join(missing)}')
+    if len(list(ui_dir.glob('*.png'))) != ui_total:
+        fail(f'expected {ui_total} UI images in {ui_dir}')
 
 for check, extra in (('result-layout', []), ('background-layer', [str(out / 'background.bmp')])):
     check_log = out / f'{check}.log'
@@ -92,6 +112,7 @@ for mode, extra in (('pool', []), ('heap', ['--heap'])):
             fail(f'{mode}: log lacks "{needle}", see {log}')
     check_backgrounds(text, mode, log)
     check_sprites(text, mode, log)
+    check_ui(text, mode, log)
     if text.count("hollowkin: move used CINDREL EMBER LASH") != 2:
         fail(f"{mode}: expected two player moves, see {log}")
     if '[error]' in text:

@@ -112,3 +112,24 @@ images to fit the window and darkens the battle art for text contrast.
 ```sh
 python3 tools/prepare_hollowkin_backgrounds.py /path/to/combat_bgs /path/to/bkg.png
 ```
+
+### Look and feel
+
+Draft cards show each spirit's stats, type, and pick order. The preview follows
+the gold focus, and the three party slots show your picks. In battle, name
+plates show HP and poison status. HP bars are green above 50%, yellow from 20%
+through 50%, and red below 20%. The command buttons follow keyboard focus, and
+the result banner shows how to redraft.
+
+The original UI PNGs and their size manifest live in `assets/hollowkin/ui/`.
+Install Pillow and regenerate them with the pinned engine's Super Bouncer font.
+The script finds the font in a sibling `GEF_engine` checkout by default.
+
+```sh
+python3 tools/make_ui_assets.py
+# With a different engine checkout location:
+python3 tools/make_ui_assets.py --font /path/to/GEF_engine/examples/hello_entity/assets/SuperBouncer.ttf
+```
+
+Missing or unreadable UI art falls back to text and simple HUD shapes. The
+startup log reports the number of UI textures loaded and their directory.

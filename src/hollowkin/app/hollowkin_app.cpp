@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <chrono>
 #include <exception>
+#include <filesystem>
 #include <thread>
 
 #ifndef GAME_FONT_PATH
@@ -31,9 +32,11 @@ HollowkinApp::HollowkinApp(Options options)
 }
 
 void HollowkinApp::run() {
-  const HudFonts fonts{loadHudFont(renderer_), renderer_.loadFont(GAME_FONT_PATH, 18.f),
+  const HudFonts fonts{loadHudFont(renderer_), renderer_.loadFont(GAME_FONT_PATH, 22.f),
                        renderer_.loadFont(GAME_FONT_PATH, 48.f)};
   const auto sprites = loadSprites(renderer_, HOLLOWKIN_ASSET_DIR);
+  const auto uiDir = (std::filesystem::path(HOLLOWKIN_ASSET_DIR) / "ui").string();
+  const auto ui = loadUi(renderer_, uiDir);
   const auto loaded = [](const auto &textures) {
     return std::ranges::count_if(textures, [](const auto &texture) { return texture.has_value(); });
   };
@@ -42,6 +45,7 @@ void HollowkinApp::run() {
   const int backgroundsLoaded = sprites.draftBackground.has_value() +
                                 sprites.battleBackground.has_value();
   engine::log::info("hollowkin: backgrounds loaded {}/2", backgroundsLoaded);
+  engine::log::info("hollowkin: ui loaded {}/{} from {}", ui.loaded(), layout::images.size(), uiDir);
   engine::log::info("hollowkin: start mode={} seed={}",
                     options_.mode == AllocationMode::Pool ? "pool" : "heap", options_.seed);
   simulation_ = std::make_unique<engine::SimulationThread>(
@@ -49,8 +53,8 @@ void HollowkinApp::run() {
         world_.step(ctx.scene, ctx.keyboard, ctx.previousKeyboard, ctx.tick, ctx.dt);
       });
   // The world and its HUD are created on the sim thread, where the Scene lives.
-  simulation_->post([this, fonts, sprites](engine::Scene &scene, engine::Timeline &time) {
-    world_.attachHud(scene, fonts, sprites);
+  simulation_->post([this, fonts, sprites, ui](engine::Scene &scene, engine::Timeline &time) {
+    world_.attachHud(scene, fonts, sprites, ui);
     world_.start(scene, time.now());
   });
   simulation_->start();

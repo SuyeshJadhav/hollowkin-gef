@@ -178,6 +178,35 @@ void updatePanel(engine::Scene &scene, const HudIds &hud, const BattleWorld &wor
   setRect(scene, ids.missing, missing, height, kMissing);
 }
 
+bool updateResult(engine::Scene &scene, const HudIds &ids, const BattleWorld &world) {
+  const bool result = world.phase() == Phase::Result;
+  const auto panel = result ? ids.ui[Art::Result] : std::nullopt;
+  const auto key = result ? ids.ui[Art::KeyR] : std::nullopt;
+  if (ids.resultUi) {
+    const auto &ui = *ids.resultUi;
+    const auto rect = layout::resultKey;
+    setUnderlay(scene, ui.panel, layout::resultBanner, panel);
+    setTexture(scene, ui.key, rect, key);
+    setText(scene, ui.press, ids.fonts.body, key ? "PRESS" : "");
+    if (key)
+      moveTo(scene, ui.redraft, rect.x + rect.w + 10, rect.y + 5);
+    else
+      moveTo(scene, ui.redraft, layout::resultBanner.x + 210, rect.y + 5);
+    setText(scene, ui.redraft, ids.fonts.body,
+            key ? "TO REDRAFT" : (panel ? "PRESS R TO REDRAFT" : ""));
+  }
+  if (panel) {
+    // Pixel widths measured in Super Bouncer at the displayed 32-pixel size.
+    constexpr std::array widths{0, 124, 254, 85};
+    const auto rect = layout::resultBanner;
+    const auto width = widths[static_cast<std::size_t>(world.outcome())];
+    moveTo(scene, ids.banner, rect.x + (rect.w - width) / 2, rect.y + 10);
+  }
+  setText(scene, ids.banner, panel ? ids.fonts.large : ids.fonts.body,
+          result ? outcomeBanner(world.outcome()) : "");
+  return panel.has_value() || key.has_value();
+}
+
 std::string listRow(const BattleWorld &world, int row) {
   const bool selected = world.cursor() == row;
   switch (world.phase()) {
@@ -354,6 +383,9 @@ HudIds createHud(engine::Scene &scene, HudFonts fonts, const SpriteSet &sprites,
     for (auto &button : battle.buttons)
       button = create();
   }
+  if (ui[Art::Result] || ui[Art::KeyR])
+    ids.resultUi = ResultUiIds{
+        create(), create(), atPixel(layout::resultKey.x - 52, layout::resultKey.y + 5), create()};
   return ids;
 }
 
@@ -399,11 +431,11 @@ void updateHud(engine::Scene &scene, const HudIds &ids, const BattleWorld &world
   }
   setText(scene, ids.title, draftTitle ? ids.fonts.large : ids.fonts.body, "HOLLOWKIN");
   text(ids.pool, poolLabel(world.poolUsage()));
-  text(ids.hint, world.switchRefused() || draftKeys
+  const bool resultHint = updateResult(scene, ids, world);
+  text(ids.hint, world.switchRefused() || draftKeys || resultHint
                      ? ""
                      : hintLabel(world.phase(), world.menu(), world.draft().complete()));
   text(ids.refusal, world.switchRefused() ? "CANNOT SWITCH" : "");
-  text(ids.banner, world.phase() == Phase::Result ? outcomeBanner(world.outcome()) : "");
   for (Side side : {Side::Player, Side::Warden})
     updatePanel(scene, ids, world, side);
   const bool menu = world.phase() == Phase::Choose || world.phase() == Phase::ForcedReplace;

@@ -74,6 +74,10 @@ struct BattleUiIds {
   std::array<engine::EntityId, layout::buttons.size()> buttons;
 };
 
+struct ResultUiIds {
+  engine::EntityId panel, key, press, redraft;
+};
+
 struct HudIds {
   HudFonts fonts;
   engine::EntityId title, pool, hint, refusal, banner;
@@ -85,6 +89,7 @@ struct HudIds {
   UiSet ui;
   std::optional<DraftUiIds> draftUi;
   std::optional<BattleUiIds> battleUi;
+  std::optional<ResultUiIds> resultUi;
 };
 
 HudIds createHud(engine::Scene &scene, HudFonts fonts, const SpriteSet &sprites = {},

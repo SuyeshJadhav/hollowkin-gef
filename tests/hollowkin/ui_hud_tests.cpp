@@ -247,6 +247,46 @@ void checkBattle() {
   req(!textAt(h.scene, layout::battleLog.x + 16, layout::battleLog.y + 14 + 3 * 37));
 }
 
+void checkResult() {
+  Harness h;
+  const auto ui = fakeUi();
+  const HudFonts fonts{3, 4, 5};
+  h.world.attachHud(h.scene, fonts, fakeSprites(), ui);
+  const auto entities = h.scene.transforms().size();
+  const auto absent = [&] {
+    req(!panelAt(h.scene, layout::resultBanner));
+    req(!shapeAt(h.scene, layout::resultKey));
+    req(std::ranges::none_of(h.scene.texts(), [](const auto &entry) {
+      const auto &text = entry.second.val;
+      return text == "YOU WIN!" || text == "PRESS" || text == "TO REDRAFT";
+    }));
+  };
+  absent();
+  req(picksApi(h, {0, 1, 2}));
+  absent();
+  for (int slot : {3, 4, 5})
+    h.world.events().raise(
+        DamageDealt{{}, h.world.battleId(), h.world.turnId(), slot, 999, 2, false, false}, h.tick);
+  h.idle(1);
+  req(h.world.phase() == Phase::Resolve);
+  absent();
+  req(waitPhase(h, Phase::Result));
+  req(panelAt(h.scene, layout::resultBanner) == ui[Art::Result]);
+  const auto *key = shapeAt(h.scene, layout::resultKey);
+  req(key && key->texture == ui[Art::KeyR]);
+  const auto bannerRect = layout::resultBanner;
+  const auto *title = textAt(h.scene, bannerRect.x + (bannerRect.w - 124) / 2, bannerRect.y + 10);
+  req(title && title->font == fonts.large && title->val == "YOU WIN!");
+  const auto keyRect = layout::resultKey;
+  const auto *press = textAt(h.scene, keyRect.x - 52, keyRect.y + 5);
+  const auto *redraft = textAt(h.scene, keyRect.x + keyRect.w + 10, keyRect.y + 5);
+  req(press && press->val == "PRESS" && redraft && redraft->val == "TO REDRAFT");
+
+  h.tap(SC::SDL_SCANCODE_R);
+  req(h.world.phase() == Phase::Draft && h.scene.transforms().size() == entities);
+  absent();
+}
+
 void checkFallback() {
   Harness legacy, fallback;
   const auto sprites = fakeSprites();
@@ -267,6 +307,7 @@ int main() {
   return test::run([] {
     checkDraft();
     checkBattle();
+    checkResult();
     checkFallback();
   });
 }

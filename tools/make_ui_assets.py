@@ -43,8 +43,8 @@ def label(text, size, palette, font):
 def generate(font_path):
     key_font = ImageFont.truetype(font_path, 16)
     badge_font = ImageFont.truetype(font_path, 20)
-    # The app's proportional mode displays 18- and 48-point text at 12 and 32 pixels.
-    small = ImageFont.truetype(font_path, 12)
+    # The app displays 22- and 48-point text at about 15 and 32 pixels.
+    small = ImageFont.truetype(font_path, 15)
     large = ImageFont.truetype(font_path, 32)
     assert small.getlength('> SPARKIT ELECTRIC HP 125 ATK 100 DEF 80 SPD 120 PICK 3') < 400
     assert large.getlength('THE WARDEN WINS!') < 520
