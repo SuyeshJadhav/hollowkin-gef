@@ -94,6 +94,30 @@ void previousTurnReveal() {
   h.idle(29);
   req(w.revealedLog().back() == "CINDREL USED EMBER LASH");
 }
+
+void enterOnFinalReveal() {
+  auto h = scripted(0);
+  auto &w = h.world;
+  commit(h);
+  h.idle(1);
+  const auto log = w.turnLog();
+  const int turn = w.turnId();
+  const int draws = w.drawsConsumed();
+  const auto finalReveal = static_cast<int>(log.size() * Config{}.logPaceTicks);
+  h.idle(finalReveal - 1);
+  req(w.phase() == Phase::Resolve);
+  req(w.revealedLog().back() == log[log.size() - 2]);
+
+  h.step(K(SC::SDL_SCANCODE_RETURN));
+  req(w.turnId() == turn);
+  req(w.phase() == Phase::Choose && w.menu() == Menu::Moves && w.cursor() == 0);
+  req(w.revealedLog().back() == log.back());
+  req(w.turnLog() == log && w.drawsConsumed() == draws);
+
+  // Supply a fresh press edge on the following tick.
+  w.step(h.scene, K(SC::SDL_SCANCODE_RETURN), K(), h.tick, 1.f / 60.f);
+  req(w.phase() == Phase::Resolve && w.turnId() == turn + 1);
+}
 } // namespace
 
 int main() {
@@ -107,5 +131,6 @@ int main() {
     stale(true);
     stale(false);
     previousTurnReveal();
+    enterOnFinalReveal();
   });
 }

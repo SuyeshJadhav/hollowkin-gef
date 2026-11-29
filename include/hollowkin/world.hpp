@@ -103,6 +103,7 @@ private:
   std::array<int, 2> active_{-1, -1};
   DraftState draft_;
   Phase phase_ = Phase::Draft;
+  Phase phaseAtTickStart_ = Phase::Draft;
   Menu menu_ = Menu::Moves;
   int cursor_ = 0;
   bool switchRefused_ = false;

@@ -36,7 +36,9 @@ void BattleWorld::onInput(const engine::events::inputEvent &e, engine::Scene &sc
     requestRestart();
     return;
   }
-  if (phase_ == Phase::Resolve || phase_ == Phase::Result)
+  // Queued events can open a menu before this tick's key presses are dispatched.
+  if (phaseAtTickStart_ == Phase::Resolve || phaseAtTickStart_ == Phase::Result ||
+      phase_ == Phase::Resolve || phase_ == Phase::Result)
     return;
   if (e.key == SDL_SCANCODE_UP || e.key == SDL_SCANCODE_DOWN) {
     const int rows = phase_ == Phase::Draft ? kSpeciesCount
