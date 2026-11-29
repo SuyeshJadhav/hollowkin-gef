@@ -61,7 +61,8 @@ void HollowkinApp::run() {
         scene_ = std::move(frame->scene);
       if (auto failure = simulation_->failure())
         std::rethrow_exception(failure);
-      renderFrame(renderer_, scene_);
+      drawFrame(renderer_, scene_);
+      renderer_.present();
       std::this_thread::sleep_until(frameStart + frameInterval);
     }
   } catch (...) {

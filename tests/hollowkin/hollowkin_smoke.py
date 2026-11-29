@@ -47,11 +47,12 @@ missing = [name for name in expected_files if not (asset_dir / name).is_file()]
 if missing:
     fail(f'missing sprites in {asset_dir}: {", ".join(missing)}')
 
-layout_log = out / 'result-layout.log'
-with layout_log.open('w') as handle:
-    if subprocess.run([args.probe, '--check-result-layout'], env=env, stdout=handle,
-                      stderr=subprocess.STDOUT, timeout=15).returncode != 0:
-        fail(f'result layout check failed, see {layout_log}')
+for check, extra in (('result-layout', []), ('background-layer', [str(out / 'solid.bmp')])):
+    check_log = out / f'{check}.log'
+    with check_log.open('w') as handle:
+        if subprocess.run([args.probe, f'--check-{check}'] + extra, env=env, stdout=handle,
+                          stderr=subprocess.STDOUT, timeout=15).returncode != 0:
+            fail(f'{check} check failed, see {check_log}')
 
 for mode, extra in (('pool', []), ('heap', ['--heap'])):
     log = out / f'{mode}.log'

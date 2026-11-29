@@ -31,6 +31,10 @@ struct PanelIds {
   std::optional<engine::EntityId> sprite;
 };
 
+struct HudBackground {
+  engine::TextureId texture;
+};
+
 struct HudIds {
   engine::FontId font;
   engine::EntityId title, pool, hint, refusal, banner;
@@ -38,6 +42,7 @@ struct HudIds {
   SpriteSet sprites;
   std::array<engine::EntityId, kRosterSize> rows;
   std::array<engine::EntityId, 4> log;
+  std::optional<engine::EntityId> background;
 };
 
 HudIds createHud(engine::Scene &scene, engine::FontId font, const SpriteSet &sprites = {});

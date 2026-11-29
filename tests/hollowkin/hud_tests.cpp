@@ -76,7 +76,7 @@ void checkWorld(AllocationMode mode) {
   const engine::Color fill{80, 200, 90}, missing{50, 50, 60};
   w.attachHud(s, 0);
   const auto ids = liveIds(s);
-  req(ids.size() == 25);
+  req(ids.size() == 25 && std::as_const(s).all<HudBackground>().empty());
   const auto draft = [&] {
     checkScene(s, ids);
     req(s.texts().size() == 9 && s.shapes().size() == 0);
@@ -143,13 +143,25 @@ void checkBattleSprites() {
     sprites.front[id] = 10 + id;
     sprites.back[id] = 20 + id;
   }
+  sprites.draftBackground = 0;
+  sprites.battleBackground = 30;
   w.attachHud(s, 0, sprites);
   const auto ids = liveIds(s);
+  const auto &backgrounds = std::as_const(s).all<HudBackground>();
+  req(backgrounds.size() == 1);
+  const auto background = backgrounds.begin()->first;
+  const auto backgroundIs = [&](engine::TextureId texture) {
+    const auto *component = s.get<HudBackground>(background);
+    req(backgrounds.size() == 1 && component && component->texture == texture);
+    req(s.transform(background).position == glm::vec2(0, 0));
+    req(!s.getShape(background));
+  };
   const auto player = spriteEntityAt(s, {576, 600});
   const auto warden = spriteEntityAt(s, {1452, 300});
-  req(ids.size() == 27 && player && warden);
+  req(ids.size() == 28 && player && warden);
   const auto draft = [&] {
     req(w.phase() == Phase::Draft && s.shapes().empty());
+    backgroundIs(0);
     checkScene(s, ids);
   };
   const auto hasTexture = [&](engine::EntityId id, engine::TextureId texture) {
@@ -164,11 +176,17 @@ void checkBattleSprites() {
 
   draft();
   req(picksApi(h, {0, 1, 4}));
+  req(w.phase() == Phase::Choose && w.menu() == Menu::Moves);
+  backgroundIs(30);
   req(hasTexture(*player, 20) && hasTexture(*warden, 12));
   checkScene(s, ids);
   damage(0, 100);
   req(w.submitMove(0, h.tick));
+  h.idle(1);
+  req(w.phase() == Phase::Resolve);
+  backgroundIs(30);
   req(waitPhase(h, Phase::ForcedReplace));
+  backgroundIs(30);
   req(!s.getShape(*player) && hasTexture(*warden, 12));
   req(rect(s, 100, 440, 40, 40, {230, 90, 40}));
   req(w.submitSwitch(2, h.tick));
@@ -176,6 +194,8 @@ void checkBattleSprites() {
   req(w.phase() == Phase::Choose && hasTexture(*player, 24));
 
   h.tap(SC::SDL_SCANCODE_TAB);
+  req(w.phase() == Phase::Choose && w.menu() == Menu::Party);
+  backgroundIs(30);
   req(w.submitSwitch(1, h.tick));
   req(waitPhase(h, Phase::Choose));
   req(hasTexture(*player, 21));
@@ -190,13 +210,15 @@ void checkBattleSprites() {
   damage(5, 999);
   damage(4, 999);
   req(waitPhase(h, Phase::Result) && w.outcome() == Outcome::PlayerWins);
+  backgroundIs(30);
   req(hasTexture(*player, 21) && !s.getShape(*warden));
   checkScene(s, ids);
 
-  for (int round = 0; round < 2; ++round) {
+  for (int round = 0; round < 3; ++round) {
     h.tap(SC::SDL_SCANCODE_R);
     draft();
     req(picksApi(h, {5, 0, 2}));
+    backgroundIs(30);
     req(hasTexture(*player, 25) && hasTexture(*warden, 11));
     checkScene(s, ids);
   }
@@ -206,8 +228,15 @@ void checkSpriteFallback() {
   Harness h;
   SpriteSet sprites{};
   sprites.front[3] = 0;
+  sprites.draftBackground = 30;
   h.world.attachHud(h.scene, 0, sprites);
+  const auto ids = liveIds(h.scene);
+  const auto &backgrounds = std::as_const(h.scene).all<HudBackground>();
+  req(backgrounds.size() == 1);
+  const auto background = backgrounds.begin()->first;
   req(picksApi(h, {0, 1, 2}));
+  req(backgrounds.empty());
+  req(liveIds(h.scene) == ids);
   const auto player = spriteEntityAt(h.scene, {576, 600});
   const auto warden = spriteEntityAt(h.scene, {1452, 300});
   req(player && warden && !h.scene.getShape(*player));
@@ -215,6 +244,10 @@ void checkSpriteFallback() {
   req(shape && shape->texture == 0 && h.scene.shapes().size() == 5);
   req(rect(h.scene, 100, 440, 40, 40, {230, 90, 40}));
   req(rect(h.scene, 1100, 140, 40, 40, {70, 180, 70}));
+  h.tap(SC::SDL_SCANCODE_R);
+  const auto *restored = h.scene.get<HudBackground>(background);
+  req(backgrounds.size() == 1 && restored && restored->texture == 30);
+  req(liveIds(h.scene) == ids);
 }
 } // namespace
 

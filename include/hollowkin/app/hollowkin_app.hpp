@@ -15,7 +15,7 @@
 namespace hollowkin {
 
 engine::FontId loadHudFont(engine::Renderer &);
-void renderFrame(engine::Renderer &, const engine::Scene &);
+void drawFrame(engine::Renderer &, const engine::Scene &);
 
 class HollowkinApp {
 public:

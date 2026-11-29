@@ -190,10 +190,20 @@ HudIds createHud(engine::Scene &scene, engine::FontId font, const SpriteSet &spr
     ids.rows[i] = at(160, 640 + 48 * i);
   for (std::size_t i = 0; i < ids.log.size(); ++i)
     ids.log[i] = at(1000, 640 + 48 * i);
+  if (sprites.draftBackground || sprites.battleBackground)
+    ids.background = at(0, 0);
   return ids;
 }
 
 void updateHud(engine::Scene &scene, const HudIds &ids, const BattleWorld &world) {
+  if (ids.background) {
+    const auto texture = world.phase() == Phase::Draft ? ids.sprites.draftBackground
+                                                     : ids.sprites.battleBackground;
+    if (texture)
+      scene.add(*ids.background, HudBackground{*texture});
+    else
+      scene.remove<HudBackground>(*ids.background);
+  }
   const auto text = [&](engine::EntityId id, std::string value) {
     setText(scene, id, ids.font, std::move(value));
   };
