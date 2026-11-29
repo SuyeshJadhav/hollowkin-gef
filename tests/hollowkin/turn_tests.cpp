@@ -20,7 +20,13 @@ void fasterKo() {
   Harness h(AllocationMode::Pool, std::move(draws));
   auto &w = h.world;
   req(picksApi(h, {0,1,2}));
-  req(!w.submitMove(2,h.tick) && !w.submitSwitch(0,h.tick) && !w.submitSwitch(3,h.tick));
+  req(!w.submitMove(2,h.tick));
+  req(!w.submitSwitch(1,h.tick));
+  h.tap(SC::SDL_SCANCODE_TAB);
+  req(!w.submitMove(0,h.tick));
+  req(!w.submitSwitch(0,h.tick) && !w.submitSwitch(3,h.tick));
+  req(w.turnId() == 0 && w.drawsConsumed() == 0 && w.events().queued() == 0);
+  h.tap(SC::SDL_SCANCODE_ESCAPE);
   req(w.turnId() == 0 && w.submitMove(0,h.tick));
   req(!w.submitMove(1,h.tick) && !w.submitSwitch(1,h.tick) && w.turnId() == 1);
   h.idle(1);
@@ -55,7 +61,9 @@ void priority() {
 void immunity() {
   auto h = scripted();
   auto &w = h.world;
-  req(picksApi(h,{0,1,4}) && w.submitSwitch(2,h.tick));
+  req(picksApi(h,{0,1,4}));
+  h.tap(SC::SDL_SCANCODE_TAB);
+  req(w.submitSwitch(2,h.tick));
   h.idle(1);
   req(w.turnLog() == Lines{"COME BACK CINDREL! GO BURROWL!","SPARKIT USED ARC BOLT",
       "IT HAS NO EFFECT ON BURROWL"});
@@ -72,13 +80,16 @@ void immunity() {
 void benchPoison() {
   auto h = scripted();
   auto &w = h.world;
-  req(picksApi(h,{0,1,2}) && w.submitSwitch(1,h.tick));
+  req(picksApi(h,{0,1,2}));
+  h.tap(SC::SDL_SCANCODE_TAB);
+  req(w.submitSwitch(1,h.tick));
   h.idle(1);
   req(w.turnLog() == Lines{"COME BACK CINDREL! GO BROOKEL!","THORNET USED VENOM THORN",
       "IT IS SUPER EFFECTIVE!","BROOKEL LOST 86 HP","BROOKEL WAS POISONED!",
       "BROOKEL LOST 19 HP TO POISON"});
   req(w.combatant(0)->hp == 140 && w.combatant(1)->hp == 50);
   waitChoose(h);
+  h.tap(SC::SDL_SCANCODE_TAB);
   req(w.submitSwitch(0,h.tick));
   h.idle(1);
   req(w.turnLog() == Lines{"COME BACK BROOKEL! GO CINDREL!","THORNET USED VENOM THORN",

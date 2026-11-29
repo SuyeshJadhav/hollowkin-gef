@@ -23,14 +23,14 @@ PartyView BattleWorld::party(Side side) const {
 }
 
 bool BattleWorld::submitMove(int slot, std::int64_t tick) {
-  if (phase_ != Phase::Choose || slot < 0 || slot >= 2)
+  if (phase_ != Phase::Choose || menu_ != Menu::Moves || slot < 0 || slot >= 2)
     return false;
   commit(slot, false, tick);
   return true;
 }
 
 bool BattleWorld::submitSwitch(int slot, std::int64_t tick) {
-  if ((phase_ != Phase::Choose && phase_ != Phase::ForcedReplace) ||
+  if (menu_ != Menu::Party || (phase_ != Phase::Choose && phase_ != Phase::ForcedReplace) ||
       !canSwitch(party(Side::Player), slot))
     return false;
   if (phase_ == Phase::ForcedReplace) {
