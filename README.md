@@ -1,7 +1,7 @@
 # Hollowkin (GEF engine)
 
 A standalone keyboard-only, turn-based monster duel built on the GEF engine (memory-pool
-allocation, event-driven rules). It is its own project: it shares no code or build tree with any other game.
+allocation, event-driven rules). It is its own project, buildable on its own: it has its own sources, tests and build tree and shares only the GEF engine with the other games.
 
 Hollowkin is a keyboard-only duel against the Warden. Build it with the pinned
 engine, or pass `-DGEF_ENGINE_DIR=/path/to/GEF_engine` at configure time to use a
@@ -10,7 +10,8 @@ local engine checkout with allocator support.
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DGAME_BUILD_TESTS=ON
 cmake --build build --target hollowkin
-./build/hollowkin [--heap] [--seed N]
+./build/hollowkin
+./build/hollowkin --heap --seed 42   # heap allocation instead of the pool, fixed RNG seed
 ```
 
 - Use Up and Down to move the cursor. Enter picks a spirit, locks the draft
@@ -94,9 +95,6 @@ During battle, the player's active spirit shows its back view and the Warden's
 shows its front view. If a sprite file is missing or unreadable, the spirit
 still has its type-coloured chip. The art is CC0 by isaiah658.
 [Sprite credits](assets/hollowkin/CREDITS.md)
-
-The Ground spirit formerly named Burrowl is now Craggol to match its rock-golem
-sprite.
 
 ### Backgrounds
 
