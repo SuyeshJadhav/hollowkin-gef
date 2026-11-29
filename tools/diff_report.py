@@ -140,6 +140,10 @@ def main():
         if not path.is_dir():
             parser.error(f"--engine-{name} directory does not exist: {path}")
         engine_dirs[name] = path
+    for label, path in (("--engine", args.engine),
+                        *((f"--engine-{name}", engine_dirs[name]) for name in GAME_NAMES)):
+        if not read_lines(path, ("include", "src")):
+            parser.error(f"{label}: no countable source under include/ or src/ in {path}")
 
     report = build_report(args.platformer, args.invaders, args.hollowkin, args.engine, engine_dirs)
     print_markdown(report)

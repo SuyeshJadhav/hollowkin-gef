@@ -108,6 +108,24 @@ def main():
         require(reordered["matched"] == 1 and reordered["multiset_matched"] == 2,
                 f"reordered lines: {reordered}")
 
+        # An engine checkout with no countable source must be rejected, not reported as 0 lines.
+        (root / "empty-engine").mkdir()
+        write(root, "empty-engine/README.txt", "no sources here\n")
+        for option in ("--engine-platformer", "--engine-invaders", "--engine-hollowkin"):
+            bad = subprocess.run(
+                [sys.executable, str(script), "--engine", str(root / "engine"),
+                 "--platformer", str(root / "plat"), "--invaders", str(root / "inv"),
+                 "--hollowkin", str(root / "hk"), option, str(root / "empty-engine")],
+                cwd=root, capture_output=True, text=True)
+            require(bad.returncode != 0 and "no countable source" in bad.stderr and not bad.stdout,
+                    f"{option} with an empty engine: exit {bad.returncode} out={bad.stdout!r} err={bad.stderr!r}")
+        bad = subprocess.run(
+            [sys.executable, str(script), "--engine", str(root / "empty-engine"),
+             "--platformer", str(root / "plat"), "--invaders", str(root / "inv"),
+             "--hollowkin", str(root / "hk")], cwd=root, capture_output=True, text=True)
+        require(bad.returncode != 0 and "no countable source" in bad.stderr and not bad.stdout,
+                f"empty default engine: exit {bad.returncode} err={bad.stderr!r}")
+
 
 if __name__ == "__main__":
     main()
