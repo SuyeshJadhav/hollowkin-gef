@@ -7,7 +7,7 @@ https://creativecommons.org/publicdomain/zero/1.0/
 
 | File prefix | Species | Type | Pack monster |
 |---|---|---|---|
-| cindrel | CINDREL | Fire | #34 |
+| cindrel | CINDREL | Fire | #18 |
 | brookel | BROOKEL | Water | #30 |
 | sparkit | SPARKIT | Electric | #40 |
 | thornet | THORNET | Grass | #28 |
