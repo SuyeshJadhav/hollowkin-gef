@@ -76,9 +76,23 @@ void BattleWorld::openDraft() {
   engine::log::info("hollowkin: draft opened battle={}", battleId_);
 }
 
-void BattleWorld::start(engine::Scene &, std::int64_t) { openDraft(); }
+void BattleWorld::attachHud(engine::Scene &scene, engine::FontId font) {
+  if (!hud_)
+    hud_ = createHud(scene, font);
+  refreshHud(scene);
+}
 
-bool BattleWorld::lockDraft(engine::Scene &, std::int64_t) {
+void BattleWorld::refreshHud(engine::Scene &scene) const {
+  if (hud_)
+    updateHud(scene, *hud_, *this);
+}
+
+void BattleWorld::start(engine::Scene &scene, std::int64_t) {
+  openDraft();
+  refreshHud(scene);
+}
+
+bool BattleWorld::lockDraft(engine::Scene &scene, std::int64_t) {
   if (phase_ != Phase::Draft || !draft_.complete())
     return false;
 
@@ -98,6 +112,7 @@ bool BattleWorld::lockDraft(engine::Scene &, std::int64_t) {
   active_ = {0, kPartySize};
   shown_ = {panel(Side::Player), panel(Side::Warden)};
   enterPhase(Phase::Choose);
+  refreshHud(scene);
   engine::log::info("hollowkin: draft locked player={},{},{} warden={},{},{} battle={}",
                     species(player[0]).name, species(player[1]).name, species(player[2]).name,
                     species(warden[0]).name, species(warden[1]).name, species(warden[2]).name,
@@ -117,6 +132,7 @@ void BattleWorld::step(engine::Scene &scene, const engine::KeyboardState &now,
     restartToDraft();
   engine::events::raiseInputEvents(events_, now, prev, tick);
   events_.run(scene, tick);
+  refreshHud(scene);
 }
 
 const BattleCombatant *BattleWorld::combatant(int slot) const {

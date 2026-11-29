@@ -1,6 +1,7 @@
 #pragma once
 
 #include <hollowkin/events.hpp>
+#include <hollowkin/hud.hpp>
 #include <hollowkin/objects.hpp>
 #include <hollowkin/rng.hpp>
 #include <hollowkin/rules.hpp>
@@ -8,6 +9,7 @@
 #include <engine/events/eventManager.hpp>
 #include <engine/memory/objectAllocator.hpp>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace engine { class KeyboardState; }
@@ -25,6 +27,7 @@ public:
   BattleWorld(BattleWorld &&) = delete;
   BattleWorld &operator=(BattleWorld &&) = delete;
 
+  void attachHud(engine::Scene &scene, engine::FontId font);
   void start(engine::Scene &scene, std::int64_t tick);
   void step(engine::Scene &scene, const engine::KeyboardState &now,
             const engine::KeyboardState &prev, std::int64_t tick, float dt);
@@ -57,6 +60,7 @@ public:
   engine::events::eventManager &events() { return events_; }
 
 private:
+  void refreshHud(engine::Scene &scene) const;
   void openDraft();
   void enterPhase(Phase phase);
   void openMenu(Menu menu);
@@ -88,6 +92,7 @@ private:
   void on(const BattleEnded &e);
   void on(const LogReveal &e);
 
+  std::optional<HudIds> hud_;
   Config config_;
   CountedDraws draws_;
   engine::events::eventManager events_;

@@ -1,0 +1,42 @@
+#pragma once
+
+#include <hollowkin/objects.hpp>
+#include <hollowkin/types.hpp>
+
+#include <engine/renderTypes.hpp>
+#include <string_view>
+#include <utility>
+
+namespace engine {
+class Scene;
+}
+
+namespace hollowkin {
+class BattleWorld;
+
+std::string draftRow(int id, bool cursor, int pick);
+std::string moveRow(int moveId, bool cursor);
+std::string partyRow(std::string_view name, int hp, int maxHp, bool poisoned, bool cursor);
+std::string nameLabel(int id);
+std::string hpLabel(int hp, int maxHp, bool poisoned);
+std::string poolLabel(PoolUsage usage);
+std::string outcomeBanner(Outcome outcome);
+std::string hintLabel(Phase phase, Menu menu, bool draftComplete);
+std::string resultRow(int id, int hp, int maxHp, Side side);
+std::pair<int, int> barWidths(int hp, int maxHp, int width);
+
+struct PanelIds {
+  engine::EntityId swatch, name, hp, fill, missing;
+};
+
+struct HudIds {
+  engine::FontId font;
+  engine::EntityId title, pool, hint, refusal, banner;
+  std::array<PanelIds, 2> panels;
+  std::array<engine::EntityId, kRosterSize> rows;
+  std::array<engine::EntityId, 4> log;
+};
+
+HudIds createHud(engine::Scene &scene, engine::FontId font);
+void updateHud(engine::Scene &scene, const HudIds &ids, const BattleWorld &world);
+} // namespace hollowkin
