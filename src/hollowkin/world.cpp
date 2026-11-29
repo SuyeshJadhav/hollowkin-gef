@@ -76,9 +76,9 @@ void BattleWorld::openDraft() {
   engine::log::info("hollowkin: draft opened battle={}", battleId_);
 }
 
-void BattleWorld::attachHud(engine::Scene &scene, engine::FontId font) {
+void BattleWorld::attachHud(engine::Scene &scene, engine::FontId font, const SpriteSet &sprites) {
   if (!hud_)
-    hud_ = createHud(scene, font);
+    hud_ = createHud(scene, font, sprites);
   refreshHud(scene);
 }
 

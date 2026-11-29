@@ -10,6 +10,8 @@ namespace hollowkin {
 namespace {
 const char *marker(bool selected) { return selected ? "> " : "  "; }
 
+// Proportional rendering maps 288 logical units to 192 pixels in the 1280x720 window.
+constexpr float kBattleSpriteSize = 288.f;
 constexpr engine::Color kText{235, 235, 235}, kFill{80, 200, 90}, kMissing{50, 50, 60};
 constexpr engine::Color kElementColors[] = {{230, 90, 40}, {60, 120, 230}, {240, 210, 40},
                                             {70, 180, 70}, {170, 120, 60}, {180, 180, 180}};
@@ -33,9 +35,17 @@ void setRect(engine::Scene &scene, engine::EntityId id, int width, int height,
 }
 
 void updatePanel(engine::Scene &scene, const PanelIds &ids, engine::FontId font,
-                 const BattleWorld &world, Side side) {
+                 const BattleWorld &world, Side side, const SpriteSet &sprites) {
   const auto panel = world.shown(side);
   const auto *c = world.combatant(panel.slot);
+  if (ids.sprite) {
+    const auto &textures = side == Side::Player ? sprites.back : sprites.front;
+    const auto texture = c && panel.hp > 0 ? textures[c->species] : std::nullopt;
+    if (texture)
+      scene.addShape(*ids.sprite, {{kBattleSpriteSize, kBattleSpriteSize}, {}, texture});
+    else
+      scene.removeShape(*ids.sprite);
+  }
   if (!c) {
     scene.removeText(ids.name);
     scene.removeText(ids.hp);
@@ -152,7 +162,7 @@ std::pair<int, int> barWidths(int hp, int maxHp, int width) {
   return {fill, width - fill};
 }
 
-HudIds createHud(engine::Scene &scene, engine::FontId font) {
+HudIds createHud(engine::Scene &scene, engine::FontId font, const SpriteSet &sprites) {
   const auto at = [&](float x, float y) {
     const auto id = scene.createEntity();
     scene.transform(id).position = {x, y};
@@ -160,7 +170,7 @@ HudIds createHud(engine::Scene &scene, engine::FontId font) {
   };
   const auto panel = [&](float x, float y) {
     return PanelIds{at(x, y), at(x + 60, y), at(x + 60, y + 48), at(x + 60, y + 100),
-                    at(x + 60, y + 100)};
+                    at(x + 60, y + 100), std::nullopt};
   };
   HudIds ids{};
   ids.font = font;
@@ -170,6 +180,12 @@ HudIds createHud(engine::Scene &scene, engine::FontId font) {
   ids.refusal = at(64, 1000);
   ids.banner = at(760, 330);
   ids.panels = {panel(100, 440), panel(1100, 140)};
+  ids.sprites = sprites;
+  const auto loaded = [](const auto &texture) { return texture.has_value(); };
+  if (std::ranges::any_of(sprites.back, loaded) || std::ranges::any_of(sprites.front, loaded)) {
+    ids.panels[0].sprite = at(576, 600);
+    ids.panels[1].sprite = at(1452, 300);
+  }
   for (std::size_t i = 0; i < ids.rows.size(); ++i)
     ids.rows[i] = at(160, 640 + 48 * i);
   for (std::size_t i = 0; i < ids.log.size(); ++i)
@@ -189,7 +205,8 @@ void updateHud(engine::Scene &scene, const HudIds &ids, const BattleWorld &world
   text(ids.refusal, world.switchRefused() ? "CANNOT SWITCH" : "");
   text(ids.banner, world.phase() == Phase::Result ? outcomeBanner(world.outcome()) : "");
   for (Side side : {Side::Player, Side::Warden})
-    updatePanel(scene, ids.panels[static_cast<std::size_t>(side)], ids.font, world, side);
+    updatePanel(scene, ids.panels[static_cast<std::size_t>(side)], ids.font, world, side,
+                ids.sprites);
   for (int i = 0; i < kRosterSize; ++i)
     text(ids.rows[i], listRow(world, i));
   const auto &log = world.revealedLog();

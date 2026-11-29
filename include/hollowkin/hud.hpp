@@ -1,6 +1,7 @@
 #pragma once
 
 #include <hollowkin/objects.hpp>
+#include <hollowkin/sprites.hpp>
 #include <hollowkin/types.hpp>
 
 #include <engine/renderTypes.hpp>
@@ -27,16 +28,18 @@ std::pair<int, int> barWidths(int hp, int maxHp, int width);
 
 struct PanelIds {
   engine::EntityId swatch, name, hp, fill, missing;
+  std::optional<engine::EntityId> sprite;
 };
 
 struct HudIds {
   engine::FontId font;
   engine::EntityId title, pool, hint, refusal, banner;
   std::array<PanelIds, 2> panels;
+  SpriteSet sprites;
   std::array<engine::EntityId, kRosterSize> rows;
   std::array<engine::EntityId, 4> log;
 };
 
-HudIds createHud(engine::Scene &scene, engine::FontId font);
+HudIds createHud(engine::Scene &scene, engine::FontId font, const SpriteSet &sprites = {});
 void updateHud(engine::Scene &scene, const HudIds &ids, const BattleWorld &world);
 } // namespace hollowkin

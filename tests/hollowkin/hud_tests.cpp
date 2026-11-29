@@ -2,6 +2,7 @@
 #include "scripted_draws.hpp"
 #include "test_support.hpp"
 #include <hollowkin/hud.hpp>
+#include <hollowkin/sprites.hpp>
 
 #include <set>
 
@@ -125,6 +126,93 @@ void checkWorld(AllocationMode mode) {
   h.tap(SC::SDL_SCANCODE_R);
   draft();
 }
+std::optional<engine::EntityId> spriteEntityAt(const engine::Scene &scene, glm::vec2 position) {
+  for (const auto &[id, transform] : scene.transforms())
+    if (transform.position == position)
+      return id;
+  return std::nullopt;
+}
+
+void checkBattleSprites() {
+  Harness h(AllocationMode::Pool,
+            std::make_unique<ScriptedDraws>(std::initializer_list<int>{255, 38, 255, 38}));
+  auto &w = h.world;
+  auto &s = h.scene;
+  SpriteSet sprites{};
+  for (int id = 0; id < kSpeciesCount; ++id) {
+    sprites.front[id] = 10 + id;
+    sprites.back[id] = 20 + id;
+  }
+  w.attachHud(s, 0, sprites);
+  const auto ids = liveIds(s);
+  const auto player = spriteEntityAt(s, {576, 600});
+  const auto warden = spriteEntityAt(s, {1452, 300});
+  req(ids.size() == 27 && player && warden);
+  const auto draft = [&] {
+    req(w.phase() == Phase::Draft && s.shapes().empty());
+    checkScene(s, ids);
+  };
+  const auto hasTexture = [&](engine::EntityId id, engine::TextureId texture) {
+    const auto *shape = s.getShape(id);
+    return shape && shape->texture == texture && shape->size == glm::vec2(288, 288);
+  };
+  const auto damage = [&](int slot, int amount) {
+    w.events().raise(DamageDealt{{}, w.battleId(), w.turnId(), slot, amount, 2, false, false},
+                     h.tick);
+    h.idle(1);
+  };
+
+  draft();
+  req(picksApi(h, {0, 1, 4}));
+  req(hasTexture(*player, 20) && hasTexture(*warden, 12));
+  checkScene(s, ids);
+  damage(0, 100);
+  req(w.submitMove(0, h.tick));
+  req(waitPhase(h, Phase::ForcedReplace));
+  req(!s.getShape(*player) && hasTexture(*warden, 12));
+  req(rect(s, 100, 440, 40, 40, {230, 90, 40}));
+  req(w.submitSwitch(2, h.tick));
+  h.idle(1);
+  req(w.phase() == Phase::Choose && hasTexture(*player, 24));
+
+  h.tap(SC::SDL_SCANCODE_TAB);
+  req(w.submitSwitch(1, h.tick));
+  req(waitPhase(h, Phase::Choose));
+  req(hasTexture(*player, 21));
+
+  damage(3, 999);
+  w.events().raise(TurnEnded{{}, w.battleId(), w.turnId()}, h.tick);
+  h.idle(1);
+  req(waitPhase(h, Phase::Choose) && hasTexture(*warden, 13));
+  damage(5, 999);
+  damage(4, 999);
+  req(waitPhase(h, Phase::Result) && w.outcome() == Outcome::PlayerWins);
+  req(hasTexture(*player, 21) && !s.getShape(*warden));
+  checkScene(s, ids);
+
+  for (int round = 0; round < 2; ++round) {
+    h.tap(SC::SDL_SCANCODE_R);
+    draft();
+    req(picksApi(h, {5, 0, 2}));
+    req(hasTexture(*player, 25) && hasTexture(*warden, 11));
+    checkScene(s, ids);
+  }
+}
+
+void checkSpriteFallback() {
+  Harness h;
+  SpriteSet sprites{};
+  sprites.front[3] = 0;
+  h.world.attachHud(h.scene, 0, sprites);
+  req(picksApi(h, {0, 1, 2}));
+  const auto player = spriteEntityAt(h.scene, {576, 600});
+  const auto warden = spriteEntityAt(h.scene, {1452, 300});
+  req(player && warden && !h.scene.getShape(*player));
+  const auto *shape = h.scene.getShape(*warden);
+  req(shape && shape->texture == 0 && h.scene.shapes().size() == 5);
+  req(rect(h.scene, 100, 440, 40, 40, {230, 90, 40}));
+  req(rect(h.scene, 1100, 140, 40, 40, {70, 180, 70}));
+}
 } // namespace
 
 int main() {
@@ -132,5 +220,7 @@ int main() {
     labels();
     checkWorld(AllocationMode::Pool);
     checkWorld(AllocationMode::Heap);
+    checkBattleSprites();
+    checkSpriteFallback();
   });
 }
