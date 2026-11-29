@@ -97,3 +97,18 @@ still has its type-coloured chip. The art is CC0 by isaiah658.
 
 The Ground spirit formerly named Burrowl is now Craggol to match its rock-golem
 sprite.
+
+### Backgrounds
+
+The draft and battle screens use separate 1280×720 CC0 1.0 backgrounds. The
+battle background stays through the result screen. If a background is missing
+or unreadable, its screen uses the plain backdrop and the app logs a warning.
+[Background credits](assets/hollowkin/CREDITS.md#background-credits)
+
+To regenerate the PNGs, install Pillow and run the script with the extracted
+`combat_bgs` directory and the original menu `bkg.png`. The script crops both
+images to fit the window and darkens the battle art for text contrast.
+
+```sh
+python3 tools/prepare_hollowkin_backgrounds.py /path/to/combat_bgs /path/to/bkg.png
+```

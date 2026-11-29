@@ -38,6 +38,9 @@ void HollowkinApp::run() {
   };
   engine::log::info("hollowkin: sprites loaded {}/{}", loaded(sprites.front) + loaded(sprites.back),
                     2 * kSpeciesCount);
+  const int backgroundsLoaded = sprites.draftBackground.has_value() +
+                                sprites.battleBackground.has_value();
+  engine::log::info("hollowkin: backgrounds loaded {}/2", backgroundsLoaded);
   engine::log::info("hollowkin: start mode={} seed={}",
                     options_.mode == AllocationMode::Pool ? "pool" : "heap", options_.seed);
   simulation_ = std::make_unique<engine::SimulationThread>(

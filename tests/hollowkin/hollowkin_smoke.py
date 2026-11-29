@@ -16,12 +16,26 @@ env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_RENDER_DRIVER='software',
            SDL_AUDIODRIVER='dummy')
 # Resolve the intended source-tree directory independently of the probe.
 asset_dir = Path(__file__).resolve().parents[2] / 'assets' / 'hollowkin'
+# The full asset pack is optional. If its directory exists, validate every packaged image.
+bundled = asset_dir.exists()
 species_names = ('cindrel', 'brookel', 'sparkit', 'thornet', 'craggol', 'mimkin')
+background_files = ('backgrounds/draft.png', 'backgrounds/battle.png')
 
 
 def fail(detail):
     print(f'hollowkin_smoke FAILED: {detail}')
     sys.exit(1)
+
+
+def check_backgrounds(text, mode, log):
+    expected = '2/2' if bundled else '0/2'
+    counts = re.findall(r'hollowkin: backgrounds loaded (\d+/\d+)', text)
+    if counts != [expected]:
+        fail(f'{mode}: expected one background load of {expected}, got {counts}, see {log}')
+    warnings = re.findall(r'hollowkin: could not load background (\S+) in ', text)
+    expected_warnings = () if bundled else background_files
+    if sorted(warnings) != sorted(expected_warnings):
+        fail(f'{mode}: unexpected background load warnings {warnings}, see {log}')
 
 
 def check_sprites(text, mode, log):
@@ -33,19 +47,23 @@ def check_sprites(text, mode, log):
     if set(player + warden) != set(species_names):
         fail(f'{mode}: unexpected draft roster, see {log}')
     counts = re.findall(r'hollowkin: sprites loaded (\d+/\d+)', text)
-    if counts != ['12/12']:
-        fail(f'{mode}: expected one sprite load of 12/12, got {counts}, see {log}')
-    if 'hollowkin: could not load sprite ' in text:
+    expected = '12/12' if bundled else '0/12'
+    if counts != [expected]:
+        fail(f'{mode}: expected one sprite load of {expected}, got {counts}, see {log}')
+    if bundled and 'hollowkin: could not load sprite ' in text:
         fail(f'{mode}: unexpected sprite load warnings, see {log}')
     active = re.findall(r'hollowkin: active sprites player=(true|false) warden=(true|false)', text)
-    if active != [('true', 'true')]:
-        fail(f'{mode}: expected HUD sprites player=True warden=True, see {log}')
+    expected_active = ('true', 'true') if bundled else ('false', 'false')
+    if active != [expected_active]:
+        fail(f'{mode}: expected HUD sprites player={bundled} warden={bundled}, see {log}')
 
 
-expected_files = [f'{name}_{view}.png' for name in species_names for view in ('front', 'back')]
-missing = [name for name in expected_files if not (asset_dir / name).is_file()]
-if missing:
-    fail(f'missing sprites in {asset_dir}: {", ".join(missing)}')
+if bundled:
+    sprite_files = [f'{name}_{view}.png' for name in species_names for view in ('front', 'back')]
+    for kind, files in (('sprites', sprite_files), ('backgrounds', background_files)):
+        missing = [name for name in files if not (asset_dir / name).is_file()]
+        if missing:
+            fail(f'missing {kind} in {asset_dir}: {", ".join(missing)}')
 
 for check, extra in (('result-layout', []), ('background-layer', [str(out / 'solid.bmp')])):
     check_log = out / f'{check}.log'
@@ -72,6 +90,7 @@ for mode, extra in (('pool', []), ('heap', ['--heap'])):
                    'hollowkin: restart to draft'):
         if needle not in text:
             fail(f'{mode}: log lacks "{needle}", see {log}')
+    check_backgrounds(text, mode, log)
     check_sprites(text, mode, log)
     if text.count("hollowkin: move used CINDREL EMBER LASH") != 2:
         fail(f"{mode}: expected two player moves, see {log}")
