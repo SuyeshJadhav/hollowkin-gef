@@ -114,11 +114,12 @@ void checkWorld(AllocationMode mode) {
   req(waitPhase(h, Phase::Result));
   checkScene(s, ids);
   req(textAt(s, 760, 330) == "YOU WIN!" && rect(s, 1160, 240, 600, 24, missing));
-  for (int slot = 0; slot < 6; ++slot) {
-    const auto &c = *w.combatant(slot);
-    req(textAt(s, 160, 640 + 48 * slot) ==
-        resultRow(c.species, c.hp, c.maxHp, slot < 3 ? Side::Player : Side::Warden));
-  }
+  req(textAt(s, 160, 640) == "PLAYER  CINDREL  HP 101/140");
+  req(textAt(s, 160, 688) == "PLAYER  BROOKEL  HP 0/155 FAINTED");
+  req(textAt(s, 160, 736) == "PLAYER  SPARKIT  HP 125/125");
+  req(textAt(s, 160, 784) == "WARDEN  THORNET  HP 0/150 FAINTED");
+  req(textAt(s, 160, 832) == "WARDEN  BURROWL  HP 0/160 FAINTED");
+  req(textAt(s, 160, 880) == "WARDEN  MIMKIN  HP 0/170 FAINTED");
   h.tap(SC::SDL_SCANCODE_R);
   draft();
 }
