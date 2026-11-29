@@ -81,9 +81,10 @@ void BattleWorld::attachHud(engine::Scene &scene, engine::FontId font, const Spr
   attachHud(scene, HudFonts{font}, sprites);
 }
 
-void BattleWorld::attachHud(engine::Scene &scene, HudFonts fonts, const SpriteSet &sprites) {
+void BattleWorld::attachHud(engine::Scene &scene, HudFonts fonts, const SpriteSet &sprites,
+                            const UiSet &ui) {
   if (!hud_)
-    hud_ = createHud(scene, fonts, sprites);
+    hud_ = createHud(scene, fonts, sprites, ui);
   refreshHud(scene);
 }
 

@@ -8,6 +8,14 @@
 
 namespace hollowkin {
 namespace {
+using layout::Art;
+using layout::Rect;
+
+constexpr std::array kDraftKeys{Art::KeyUp, Art::KeyDown, Art::KeyEnter, Art::KeyEsc};
+constexpr std::array kPickBadges{Art::Badge1, Art::Badge2, Art::Badge3};
+constexpr std::array kTypeChips{Art::Fire,  Art::Water,  Art::Electric,
+                                Art::Grass, Art::Ground, Art::Normal};
+
 const char *marker(bool selected) { return selected ? "> " : "  "; }
 
 // Proportional rendering maps 288 logical units to 192 pixels in the 1280x720 window.
@@ -33,6 +41,89 @@ void setRect(engine::Scene &scene, engine::EntityId id, int width, int height,
   else
     scene.addShape(id,
                    {{static_cast<float>(width), static_cast<float>(height)}, color, std::nullopt});
+}
+
+// Layout coordinates are window pixels. The app uses a 1920x1080 logical frame.
+void moveTo(engine::Scene &scene, engine::EntityId id, int x, int y) {
+  scene.transform(id).position = {x * 1.5f, y * 1.5f};
+}
+
+void setUnderlay(engine::Scene &scene, engine::EntityId id, Rect rect,
+                 std::optional<engine::TextureId> texture) {
+  if (texture) {
+    moveTo(scene, id, rect.x, rect.y);
+    scene.add(id, HudUnderlay{*texture, {rect.w * 1.5f, rect.h * 1.5f}});
+  } else
+    scene.remove<HudUnderlay>(id);
+}
+
+void setTexture(engine::Scene &scene, engine::EntityId id, Rect rect,
+                std::optional<engine::TextureId> texture) {
+  if (texture) {
+    moveTo(scene, id, rect.x, rect.y);
+    scene.addShape(id, {{rect.w * 1.5f, rect.h * 1.5f}, {}, texture});
+  } else
+    scene.removeShape(id);
+}
+
+bool hasArt(const UiSet &ui, Art first, Art last) {
+  return std::any_of(ui.textures.begin() + static_cast<std::size_t>(first),
+                     ui.textures.begin() + static_cast<std::size_t>(last) + 1,
+                     [](auto texture) { return texture.has_value(); });
+}
+
+void updateDraftUi(engine::Scene &scene, const HudIds &ids, const BattleWorld &world, bool active,
+                   bool cardsVisible, bool keycapsVisible) {
+  const auto &draft = *ids.draftUi;
+  const auto &ui = ids.ui;
+  const auto art = [&](Art image) { return active ? ui[image] : std::nullopt; };
+  setUnderlay(scene, draft.title, layout::draftTitle, art(Art::DraftTitle));
+  setUnderlay(scene, draft.hint, layout::draftHint, art(Art::DraftHint));
+
+  for (int row = 0; row < kSpeciesCount; ++row) {
+    const auto &card = draft.cards[row];
+    const int pick = world.draft().pickNumber(row);
+    const bool focus = row == world.cursor();
+    const auto style = focus ? (pick ? Art::CardPickedFocus : Art::CardFocus)
+                             : (pick ? Art::CardPicked : Art::Card);
+    setUnderlay(scene, card.panel, layout::cards[row], art(style));
+    setTexture(scene, card.sprite, layout::cardSprites[row],
+               cardsVisible ? ids.sprites.front[row] : std::nullopt);
+    const auto type = kTypeChips[static_cast<std::size_t>(species(row).type)];
+    setTexture(scene, card.chip, layout::cardChips[row], art(type));
+    setTexture(scene, card.badge, layout::cardBadges[row],
+               pick > 0 ? art(kPickBadges[pick - 1]) : std::nullopt);
+  }
+
+  const int focused = world.cursor();
+  const auto preview = art(Art::Preview);
+  setUnderlay(scene, draft.preview, layout::preview, preview);
+  setTexture(scene, draft.previewSprite, layout::previewSprite,
+             preview ? ids.sprites.front[focused] : std::nullopt);
+  setText(scene, draft.previewName, ids.fonts.body, preview ? nameLabel(focused) : "");
+
+  const auto picks = world.draft().playerParty();
+  const bool slotsVisible = active && (ui[Art::Slot] || ui[Art::SlotFilled]);
+  for (int i = 0; i < kPartySize; ++i) {
+    const auto &slot = draft.slots[i];
+    const int pick = picks[i];
+    setUnderlay(scene, slot.panel, layout::slots[i], art(pick < 0 ? Art::Slot : Art::SlotFilled));
+    setTexture(scene, slot.sprite, layout::slotSprites[i],
+               slotsVisible && pick >= 0 ? ids.sprites.front[pick] : std::nullopt);
+    setText(scene, slot.name, ids.fonts.body,
+            slotsVisible && pick >= 0 ? std::string(species(pick).name) : "");
+  }
+
+  for (std::size_t i = 0; i < draft.keys.size(); ++i)
+    setTexture(scene, draft.keys[i], layout::draftKeys[i], art(kDraftKeys[i]));
+  const auto caption = [&](int i, std::string value) {
+    setText(scene, draft.hintCaptions[i], ids.fonts.body, keycapsVisible ? std::move(value) : "");
+  };
+  caption(0,
+          std::string(ui[Art::KeyUp] ? "" : "UP ") + (ui[Art::KeyDown] ? "" : "DOWN ") + "SELECT");
+  caption(1, std::string(ui[Art::KeyEnter] ? "" : "ENTER ") +
+                 (world.draft().complete() ? "LOCK DRAFT" : "PICK"));
+  caption(2, ui[Art::KeyEsc] ? "UNDO" : "ESC UNDO");
 }
 
 void updatePanel(engine::Scene &scene, const PanelIds &ids, engine::FontId font,
@@ -163,15 +254,16 @@ std::pair<int, int> barWidths(int hp, int maxHp, int width) {
   return {fill, width - fill};
 }
 
-HudIds createHud(engine::Scene &scene, HudFonts fonts, const SpriteSet &sprites) {
+HudIds createHud(engine::Scene &scene, HudFonts fonts, const SpriteSet &sprites, const UiSet &ui) {
   const auto at = [&](float x, float y) {
     const auto id = scene.createEntity();
     scene.transform(id).position = {x, y};
     return id;
   };
   const auto panel = [&](float x, float y) {
-    return PanelIds{at(x, y), at(x + 60, y), at(x + 60, y + 48), at(x + 60, y + 100),
-                    at(x + 60, y + 100), std::nullopt};
+    return PanelIds{
+        at(x, y),    at(x + 60, y), at(x + 60, y + 48), at(x + 60, y + 100), at(x + 60, y + 100),
+        std::nullopt};
   };
   HudIds ids{};
   ids.fonts = fonts;
@@ -193,13 +285,35 @@ HudIds createHud(engine::Scene &scene, HudFonts fonts, const SpriteSet &sprites)
     ids.log[i] = at(1000, 640 + 48 * i);
   if (sprites.draftBackground || sprites.battleBackground)
     ids.background = at(0, 0);
+  ids.ui = ui;
+  if (hasArt(ui, Art::DraftTitle, Art::Normal)) {
+    auto &draft = ids.draftUi.emplace();
+    const auto create = [&] { return scene.createEntity(); };
+    draft.title = create();
+    draft.preview = create();
+    draft.previewSprite = create();
+    draft.previewName = at(layout::previewSprite.x * 1.5f, (layout::preview.y + 278) * 1.5f);
+    draft.hint = create();
+    for (auto &card : draft.cards)
+      card = {create(), create(), create(), create()};
+    for (std::size_t i = 0; i < draft.slots.size(); ++i) {
+      const auto rect = layout::slots[i];
+      draft.slots[i] = {create(), create(), at((rect.x + 62) * 1.5f, (rect.y + 28) * 1.5f)};
+    }
+    for (auto &key : draft.keys)
+      key = create();
+    for (std::size_t i = 0; i < draft.hintCaptions.size(); ++i) {
+      const auto key = layout::draftKeys[i + 1];
+      draft.hintCaptions[i] = at((key.x + key.w + 12) * 1.5f, (key.y + 5) * 1.5f);
+    }
+  }
   return ids;
 }
 
 void updateHud(engine::Scene &scene, const HudIds &ids, const BattleWorld &world) {
   if (ids.background) {
-    const auto texture = world.phase() == Phase::Draft ? ids.sprites.draftBackground
-                                                     : ids.sprites.battleBackground;
+    const auto texture =
+        world.phase() == Phase::Draft ? ids.sprites.draftBackground : ids.sprites.battleBackground;
     if (texture)
       scene.add(*ids.background, HudBackground{*texture});
     else
@@ -208,9 +322,24 @@ void updateHud(engine::Scene &scene, const HudIds &ids, const BattleWorld &world
   const auto text = [&](engine::EntityId id, std::string value) {
     setText(scene, id, ids.fonts.body, std::move(value));
   };
-  text(ids.title, "HOLLOWKIN");
+  const bool draft = world.phase() == Phase::Draft;
+  const bool draftTitle = draft && ids.ui[Art::DraftTitle].has_value();
+  const bool draftCards = draft && (hasArt(ids.ui, Art::Card, Art::CardPickedFocus) ||
+                                    hasArt(ids.ui, Art::Badge1, Art::Normal));
+  const bool draftKeys = draft && hasArt(ids.ui, Art::KeyUp, Art::KeyEsc);
+  if (ids.draftUi) {
+    updateDraftUi(scene, ids, world, draft, draftCards, draftKeys);
+    if (draftTitle) {
+      moveTo(scene, ids.title, layout::draftTitle.x + 17, layout::draftTitle.y + 8);
+      moveTo(scene, ids.pool, layout::draftTitle.x + 374, layout::draftTitle.y + 21);
+    } else {
+      scene.transform(ids.title).position = {64, 24};
+      scene.transform(ids.pool).position = {1500, 24};
+    }
+  }
+  setText(scene, ids.title, draftTitle ? ids.fonts.large : ids.fonts.body, "HOLLOWKIN");
   text(ids.pool, poolLabel(world.poolUsage()));
-  text(ids.hint, world.switchRefused()
+  text(ids.hint, world.switchRefused() || draftKeys
                      ? ""
                      : hintLabel(world.phase(), world.menu(), world.draft().complete()));
   text(ids.refusal, world.switchRefused() ? "CANNOT SWITCH" : "");
@@ -218,8 +347,14 @@ void updateHud(engine::Scene &scene, const HudIds &ids, const BattleWorld &world
   for (Side side : {Side::Player, Side::Warden})
     updatePanel(scene, ids.panels[static_cast<std::size_t>(side)], ids.fonts.body, world, side,
                 ids.sprites);
-  for (int i = 0; i < kRosterSize; ++i)
-    text(ids.rows[i], listRow(world, i));
+  for (int i = 0; i < kRosterSize; ++i) {
+    if (draftCards) {
+      const auto card = layout::cards[i];
+      moveTo(scene, ids.rows[i], card.x + 110, card.y + 28);
+    } else if (ids.draftUi)
+      scene.transform(ids.rows[i]).position = {160.f, 640.f + 48 * i};
+    setText(scene, ids.rows[i], draftCards ? ids.fonts.small : ids.fonts.body, listRow(world, i));
+  }
   const auto &log = world.revealedLog();
   for (std::size_t i = 0; i < ids.log.size(); ++i)
     text(ids.log[i], i < log.size() ? log[i] : "");

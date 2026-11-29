@@ -9,6 +9,8 @@ void drawFrame(engine::Renderer &renderer, const engine::Scene &scene) {
   // The app's proportional mode maps 1920x1080 logical units to 1280x720 pixels.
   for (const auto &[id, background] : scene.all<HudBackground>())
     renderer.drawTexture(background.texture, scene.transform(id).position, {1920.f, 1080.f});
+  for (const auto &[id, panel] : scene.all<HudUnderlay>())
+    renderer.drawTexture(panel.texture, scene.transform(id).position, panel.size);
   renderer.drawEntities(scene);
 }
 

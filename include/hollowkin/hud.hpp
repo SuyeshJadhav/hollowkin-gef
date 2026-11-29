@@ -5,6 +5,7 @@
 #include <hollowkin/types.hpp>
 
 #include <engine/renderTypes.hpp>
+#include <glm/vec2.hpp>
 #include <string_view>
 #include <utility>
 
@@ -35,10 +36,31 @@ struct HudBackground {
   engine::TextureId texture;
 };
 
+struct HudUnderlay {
+  engine::TextureId texture;
+  glm::vec2 size;
+};
+
 struct HudFonts {
   engine::FontId body;
   engine::FontId small = body;
   engine::FontId large = body;
+};
+
+struct DraftCardIds {
+  engine::EntityId panel, sprite, chip, badge;
+};
+
+struct DraftSlotIds {
+  engine::EntityId panel, sprite, name;
+};
+
+struct DraftUiIds {
+  engine::EntityId title, preview, previewSprite, previewName, hint;
+  std::array<DraftCardIds, kSpeciesCount> cards;
+  std::array<DraftSlotIds, kPartySize> slots;
+  std::array<engine::EntityId, 4> keys;
+  std::array<engine::EntityId, 3> hintCaptions;
 };
 
 struct HudIds {
@@ -49,8 +71,11 @@ struct HudIds {
   std::array<engine::EntityId, kRosterSize> rows;
   std::array<engine::EntityId, 4> log;
   std::optional<engine::EntityId> background;
+  UiSet ui;
+  std::optional<DraftUiIds> draftUi;
 };
 
-HudIds createHud(engine::Scene &scene, HudFonts fonts, const SpriteSet &sprites = {});
+HudIds createHud(engine::Scene &scene, HudFonts fonts, const SpriteSet &sprites = {},
+                 const UiSet &ui = {});
 void updateHud(engine::Scene &scene, const HudIds &ids, const BattleWorld &world);
 } // namespace hollowkin

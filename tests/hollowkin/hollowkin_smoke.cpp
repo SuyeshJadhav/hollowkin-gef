@@ -122,6 +122,25 @@ void checkBackgroundLayer(const char *fixture) {
   req(pixelAt(width - 1, height - 1) == bottomEdge);
   req(pixelAt(75, 300) == std::array<Uint8, 3>{230, 90, 40}); // Player's type swatch.
   req(pixelAt(140, 365) == std::array<Uint8, 3>{80, 200, 90}); // Player's HP bar.
+
+  // Solid textures make unintended overdraw observable at an interior pixel.
+  UiSet ui;
+  fill(nullptr, backdrop);
+  req(SDL_SaveBMP(background.get(), fixture));
+  ui.textures[static_cast<std::size_t>(layout::Art::CardFocus)] = renderer.loadTexture(fixture);
+  fill(nullptr, rightEdge);
+  req(SDL_SaveBMP(background.get(), fixture));
+  SpriteSet draftSprites{};
+  draftSprites.front[0] = renderer.loadTexture(fixture);
+  hollowkin_test::Harness draft;
+  draft.world.attachHud(draft.scene, HudFonts{loadHudFont(renderer)}, draftSprites, ui);
+  drawFrame(renderer, engine::Scene(draft.scene));
+  const SDL_Rect sample{layout::cardSprites[0].x + 32, layout::cardSprites[0].y + 32, 1, 1};
+  const std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> draftPixel(
+      SDL_RenderReadPixels(windowRenderer(), &sample), SDL_DestroySurface);
+  std::array<Uint8, 3> rgb{};
+  req(draftPixel && SDL_ReadSurfacePixel(draftPixel.get(), 0, 0, &rgb[0], &rgb[1], &rgb[2], nullptr));
+  req(rgb == rightEdge);
 }
 
 void tap(SDL_Scancode key) {

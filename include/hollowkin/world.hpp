@@ -28,7 +28,8 @@ public:
   BattleWorld &operator=(BattleWorld &&) = delete;
 
   void attachHud(engine::Scene &scene, engine::FontId font, const SpriteSet &sprites = {});
-  void attachHud(engine::Scene &scene, HudFonts fonts, const SpriteSet &sprites = {});
+  void attachHud(engine::Scene &scene, HudFonts fonts, const SpriteSet &sprites = {},
+                 const UiSet &ui = {});
   void start(engine::Scene &scene, std::int64_t tick);
   void step(engine::Scene &scene, const engine::KeyboardState &now,
             const engine::KeyboardState &prev, std::int64_t tick, float dt);
