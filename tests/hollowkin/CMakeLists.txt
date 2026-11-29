@@ -33,6 +33,9 @@ add_hollowkin_test(faint)
 add_hollowkin_test(log)
 add_hollowkin_test(keyboard)
 add_hollowkin_test(hud)
+add_hollowkin_test(sprites)
+target_compile_definitions(hollowkin_sprites_tests PRIVATE
+    HOLLOWKIN_ASSET_DIR="${PROJECT_SOURCE_DIR}/assets/hollowkin")
 add_hollowkin_test(options)
 add_hollowkin_test(help COMMAND "${CMAKE_COMMAND}"
     "-DHOLLOWKIN_EXECUTABLE=$<TARGET_FILE:hollowkin>"

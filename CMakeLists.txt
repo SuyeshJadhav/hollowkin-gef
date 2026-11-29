@@ -59,6 +59,7 @@ set(HOLLOWKIN_CORE_SOURCES
     src/hollowkin/world_log.cpp
     src/hollowkin/world_input.cpp
     src/hollowkin/hud.cpp
+    src/hollowkin/sprites.cpp
     src/hollowkin/options.cpp
 )
 add_library(hollowkin_core STATIC ${HOLLOWKIN_CORE_SOURCES})
