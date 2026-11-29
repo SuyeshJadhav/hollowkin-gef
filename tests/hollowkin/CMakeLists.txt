@@ -54,3 +54,9 @@ if(Python3_FOUND AND CMAKE_SYSTEM_NAME STREQUAL "Linux"
 endif()
 
 add_hollowkin_test(transcript)
+
+if(Python3_FOUND)
+    add_hollowkin_test(diff_report COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/diff_report_test.py"
+        "${PROJECT_SOURCE_DIR}/tools/diff_report.py")
+endif()
