@@ -18,16 +18,18 @@ void commit(Harness &h) {
   req(picksApi(h, {0, 1, 2}));
   req(h.world.submitMove(0, h.tick));
 }
-Lines paced(int start, int delay) {
+Lines paced(int start, int delay, int dispatchDelay = 0) {
   auto h = scripted(start);
   h.idle(delay);
   commit(h);
+  // Simulate skipping ticks before the queued turn is first dispatched.
+  h.tick += dispatchDelay;
   auto &w = h.world;
   const Lines expected{"CINDREL USED EMBER LASH",  "IT IS SUPER EFFECTIVE!",
                        "THORNET LOST 120 HP",      "THORNET USED VENOM THORN",
                        "IT IS NOT VERY EFFECTIVE", "CINDREL LOST 22 HP",
                        "CINDREL WAS POISONED!",    "CINDREL LOST 17 HP TO POISON"};
-  for (int offset = 0; offset <= 240; ++offset) {
+  for (int offset = dispatchDelay; offset <= 240; ++offset) {
     h.idle(1);
     const int count = offset / 30;
     req(w.revealedLog() ==
@@ -100,6 +102,8 @@ int main() {
     for (int start : {0, 1, 2})
       for (int delay : {0, 17})
         req(paced(start, delay) == reference);
+    req(paced(100, 0, 5) == reference);
+    req(paced(100, 0, 35) == reference);
     stale(true);
     stale(false);
     previousTurnReveal();

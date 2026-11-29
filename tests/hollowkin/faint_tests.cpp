@@ -22,6 +22,12 @@ void settle(Harness &h) {
   for (int i = 0; i < 1000 && h.world.phase() == Phase::Resolve; ++i)
     h.idle(1);
 }
+void finishAt(Harness &h, std::int64_t lastReveal, Phase phase, const std::string &lastLine) {
+  h.idle(static_cast<int>(lastReveal - h.tick));
+  req(h.world.phase() == Phase::Resolve);
+  h.idle(1);
+  req(h.world.phase() == phase && h.world.revealedLog().back() == lastLine);
+}
 void forced() {
   auto h = scripted({255,38});
   auto &w = h.world;
@@ -50,13 +56,14 @@ void immediateWin() {
   damage(h,5,999);
   damage(h,3,120);
   damage(h,0,0,true);
-  req(w.combatant(0)->poisoned && w.submitMove(0,h.tick));
+  const auto commitTick = h.tick;
+  req(w.combatant(0)->poisoned && w.submitMove(0,commitTick));
+  h.tick += 5;
   h.idle(1);
   req(w.turnLog() == Lines{"CINDREL USED EMBER LASH","IT IS SUPER EFFECTIVE!",
       "THORNET LOST 30 HP","THORNET FAINTED!","YOU WIN!"});
   req(w.outcome() == Outcome::PlayerWins && w.combatant(0)->hp == 140 && w.drawsConsumed() == 2);
-  settle(h);
-  req(w.phase() == Phase::Result);
+  finishAt(h, commitTick + 150, Phase::Result, "YOU WIN!");
 }
 
 void poisonSettlement(bool lastPlayer, bool lastWarden, bool poisonPlayer) {
@@ -73,7 +80,9 @@ void poisonSettlement(bool lastPlayer, bool lastWarden, bool poisonPlayer) {
     damage(h,0,140,true);
   damage(h,3,115,true);
   const auto before = w.turnLog().size();
-  w.events().raise(TurnEnded{{},w.battleId(),w.turnId()},h.tick);
+  const auto endTick = h.tick;
+  w.events().raise(TurnEnded{{},w.battleId(),w.turnId()},endTick);
+  h.tick += 5;
   h.idle(1);
   Lines expected;
   if (poisonPlayer)
@@ -95,8 +104,8 @@ void poisonSettlement(bool lastPlayer, bool lastWarden, bool poisonPlayer) {
   }
   const auto lines = w.turnLog();
   req(Lines(lines.begin() + before, lines.end()) == expected && w.drawsConsumed() == 0);
-  settle(h);
-  req(w.phase() == (lastWarden ? Phase::Result : Phase::ForcedReplace));
+  finishAt(h, endTick + 30 * static_cast<std::int64_t>(lines.size()),
+           lastWarden ? Phase::Result : Phase::ForcedReplace, expected.back());
 }
 }
 

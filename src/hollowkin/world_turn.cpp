@@ -89,7 +89,7 @@ void BattleWorld::on(const SwitchExecuted &e) {
   const auto incoming = name(*roster_[e.toSlot]) + "!";
   if (e.side == Side::Warden) {
     appendLine("THE WARDEN SENDS OUT " + incoming);
-    finishTurn();
+    finishTurn(e.tick);
   } else if (e.forced) {
     appendLine("GO " + incoming);
     showLine(lines_.back());
@@ -183,7 +183,7 @@ void BattleWorld::on(const TurnEnded &e) {
     events_.raise(SwitchExecuted{{}, e.battle, e.turn, Side::Warden, slot, true},
                   e.tick, e.priority + 1);
   } else {
-    finishTurn();
+    finishTurn(e.tick);
   }
 }
 
@@ -196,6 +196,6 @@ void BattleWorld::on(const BattleEnded &e) {
   appendLine(result);
   engine::log::info("hollowkin: result {}", result);
   nextPhase_ = Phase::Result;
-  finishTurn();
+  finishTurn(e.tick);
 }
 } // namespace hollowkin

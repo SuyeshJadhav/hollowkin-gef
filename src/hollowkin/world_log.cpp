@@ -25,7 +25,7 @@ void BattleWorld::showLine(const LogLine &line) {
   shown_ = {line.player, line.warden};
 }
 
-void BattleWorld::finishTurn() {
+void BattleWorld::finishTurn(std::int64_t commitTick) {
   const int count = static_cast<int>(lines_.size());
   if (count == 0) {
     enterPhase(nextPhase_);
@@ -34,7 +34,7 @@ void BattleWorld::finishTurn() {
   enterPhase(Phase::Resolve);
   for (int i = 0; i < count; ++i)
     events_.raise(LogReveal{{}, battleId_, turnId_, i},
-                  events_.now() + config_.logPaceTicks * (i + 1));
+                  commitTick + config_.logPaceTicks * (i + 1));
 }
 
 void BattleWorld::on(const LogReveal &e) {

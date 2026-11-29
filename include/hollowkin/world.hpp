@@ -83,7 +83,7 @@ private:
   PanelState panel(Side side) const;
   void appendLine(std::string text);
   void showLine(const LogLine &line);
-  void finishTurn();
+  void finishTurn(std::int64_t commitTick);
   void on(const TurnCommitted &e);
   void on(const SwitchExecuted &e);
   void on(const MoveExecuted &e);
