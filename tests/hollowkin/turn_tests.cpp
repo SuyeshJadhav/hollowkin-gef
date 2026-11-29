@@ -40,7 +40,7 @@ void fasterKo() {
   h.idle(1);
   req(w.turnLog() == Lines{"CINDREL USED EMBER LASH","IT IS SUPER EFFECTIVE!",
       "THORNET LOST 30 HP","THORNET FAINTED!","CINDREL LOST 17 HP TO POISON",
-      "THE WARDEN SENDS OUT BURROWL!"});
+      "THE WARDEN SENDS OUT CRAGGOL!"});
   req(w.combatant(0)->hp == 84 && w.active(Side::Warden) == 4 && w.drawsConsumed() == 6);
 }
 
@@ -88,13 +88,13 @@ void immunity() {
   h.tap(SC::SDL_SCANCODE_TAB);
   req(w.submitSwitch(2,h.tick));
   h.idle(1);
-  req(w.turnLog() == Lines{"COME BACK CINDREL! GO BURROWL!","SPARKIT USED ARC BOLT",
-      "IT HAS NO EFFECT ON BURROWL"});
+  req(w.turnLog() == Lines{"COME BACK CINDREL! GO CRAGGOL!","SPARKIT USED ARC BOLT",
+      "IT HAS NO EFFECT ON CRAGGOL"});
   req(w.drawsConsumed() == 0 && w.combatant(2)->hp == 160);
   waitChoose(h);
   req(w.submitMove(0,h.tick));
   h.idle(1);
-  req(w.turnLog() == Lines{"SPARKIT USED QUICK TAP","BURROWL LOST 18 HP","BURROWL USED QUAKE SLAM",
+  req(w.turnLog() == Lines{"SPARKIT USED QUICK TAP","CRAGGOL LOST 18 HP","CRAGGOL USED QUAKE SLAM",
       "IT IS SUPER EFFECTIVE!","SPARKIT LOST 125 HP","SPARKIT FAINTED!",
       "THE WARDEN SENDS OUT THORNET!"});
   req(w.active(Side::Warden) == 4);

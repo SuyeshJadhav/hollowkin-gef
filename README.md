@@ -31,7 +31,7 @@ a signature move plus Quick Tap, a Normal move with power 40 and priority 1.
 | Brookel | Water | 155 | 95 | 105 | 80 | Tide Ram (80) |
 | Sparkit | Electric | 125 | 100 | 80 | 120 | Arc Bolt (80) |
 | Thornet | Grass | 150 | 95 | 100 | 75 | Venom Thorn (70, poisons) |
-| Burrowl | Ground | 160 | 105 | 110 | 60 | Quake Slam (80) |
+| Craggol | Ground | 160 | 105 | 110 | 60 | Quake Slam (80) |
 | Mimkin | Normal | 170 | 90 | 90 | 95 | Hollow Bite (70, poisons) |
 
 | Move type / Target type | Fire | Water | Electric | Grass | Ground | Normal |

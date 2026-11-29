@@ -15,7 +15,9 @@ void labels() {
   req(draftRow(5, false, 0) == "  MIMKIN NORMAL HP 170 ATK 90 DEF 90 SPD 95");
   req(moveRow(1, true) == "> EMBER LASH FIRE 80" &&
       moveRow(0, false) == "  QUICK TAP NORMAL 40 FIRST");
-  req(nameLabel(4) == "BURROWL GROUND");
+  req(nameLabel(4) == "CRAGGOL GROUND");
+  for (int id = 0; id < kSpeciesCount; ++id)
+    req(nameLabel(id).size() <= std::string_view("SPARKIT ELECTRIC").size());
   req(hpLabel(84, 140, true) == "HP 84/140 PSN" && hpLabel(160, 160, false) == "HP 160/160");
   req(poolLabel({true, 6, 6}) == "POOL KIN 6/6" && poolLabel({false, 6, SIZE_MAX}) == "HEAP KIN 6");
   req(poolLabel({true, 0, 6}) == "POOL KIN 0/6");
@@ -118,7 +120,7 @@ void checkWorld(AllocationMode mode) {
   req(textAt(s, 160, 688) == "PLAYER  BROOKEL  HP 0/155 FAINTED");
   req(textAt(s, 160, 736) == "PLAYER  SPARKIT  HP 125/125");
   req(textAt(s, 160, 784) == "WARDEN  THORNET  HP 0/150 FAINTED");
-  req(textAt(s, 160, 832) == "WARDEN  BURROWL  HP 0/160 FAINTED");
+  req(textAt(s, 160, 832) == "WARDEN  CRAGGOL  HP 0/160 FAINTED");
   req(textAt(s, 160, 880) == "WARDEN  MIMKIN  HP 0/170 FAINTED");
   h.tap(SC::SDL_SCANCODE_R);
   draft();

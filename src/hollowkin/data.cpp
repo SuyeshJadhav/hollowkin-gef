@@ -9,7 +9,7 @@ constexpr std::array<SpeciesData, kSpeciesCount> speciesTable{{
     {"BROOKEL", Water,    155,  95, 105,  80, {2, 0}},
     {"SPARKIT", Electric, 125, 100,  80, 120, {3, 0}},
     {"THORNET", Grass,    150,  95, 100,  75, {4, 0}},
-    {"BURROWL", Ground,   160, 105, 110,  60, {5, 0}},
+    {"CRAGGOL", Ground,   160, 105, 110,  60, {5, 0}},
     {"MIMKIN",  Normal,   170,  90,  90,  95, {6, 0}},
 }};
 constexpr std::array<MoveData, kMoveCount> moveTable{{

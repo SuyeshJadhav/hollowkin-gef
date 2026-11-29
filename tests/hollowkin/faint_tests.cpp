@@ -43,7 +43,7 @@ void forced() {
   req(!w.submitSwitch(0,h.tick) && !w.submitSwitch(3,h.tick));
   req(w.submitSwitch(2,h.tick));
   h.idle(1);
-  req(w.turnLog().back() == "GO BURROWL!" && w.revealedLog().back() == "GO BURROWL!");
+  req(w.turnLog().back() == "GO CRAGGOL!" && w.revealedLog().back() == "GO CRAGGOL!");
   req(w.phase() == Phase::Choose && w.turnId() == 1 && w.active(Side::Player) == 2);
   req(w.combatant(2)->hp == 160 && w.drawsConsumed() == 2);
 }
