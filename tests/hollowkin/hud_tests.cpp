@@ -180,10 +180,13 @@ void checkBattleSprites() {
   req(waitPhase(h, Phase::Choose));
   req(hasTexture(*player, 21));
 
+  damage(1, w.combatant(1)->hp - 1);
   damage(3, 999);
   w.events().raise(TurnEnded{{}, w.battleId(), w.turnId()}, h.tick);
   h.idle(1);
   req(waitPhase(h, Phase::Choose) && hasTexture(*warden, 13));
+  req(w.shown(Side::Player).hp == 1);
+  req(hasTexture(*player, 21));
   damage(5, 999);
   damage(4, 999);
   req(waitPhase(h, Phase::Result) && w.outcome() == Outcome::PlayerWins);

@@ -18,6 +18,10 @@
 
 namespace hollowkin {
 
+engine::FontId loadHudFont(engine::Renderer &renderer) {
+  return renderer.loadFont(GAME_FONT_PATH, 24.f);
+}
+
 HollowkinApp::HollowkinApp(Options options)
     : options_(options),
       window_("Hollowkin | Arrows move | Enter confirm | Esc back | Tab party | R restart", 1280,
@@ -27,7 +31,7 @@ HollowkinApp::HollowkinApp(Options options)
 }
 
 void HollowkinApp::run() {
-  font_ = renderer_.loadFont(GAME_FONT_PATH, 24.f);
+  font_ = loadHudFont(renderer_);
   const auto sprites = loadSprites(renderer_, HOLLOWKIN_ASSET_DIR);
   const auto loaded = [](const auto &textures) {
     return std::ranges::count_if(textures, [](const auto &texture) { return texture.has_value(); });

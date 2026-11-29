@@ -1,6 +1,7 @@
 #include <hollowkin/world.hpp>
 #include <hollowkin/data.hpp>
 
+#include <engine/entity.hpp>
 #include <engine/events/commonEvents.hpp>
 #include <engine/log.hpp>
 #include <stdexcept>
@@ -120,6 +121,15 @@ bool BattleWorld::lockDraft(engine::Scene &scene, std::int64_t) {
                     combatants_.pooled() ? "pool" : "heap", species(player[0]).name,
                     species(player[1]).name, species(player[2]).name, species(warden[0]).name,
                     species(warden[1]).name, species(warden[2]).name, battleId_);
+  if (hud_) {
+    const auto hasSprite = [&](Side side) {
+      const auto id = hud_->panels[static_cast<std::size_t>(side)].sprite;
+      const auto *shape = id ? scene.getShape(*id) : nullptr;
+      return shape && shape->texture.has_value();
+    };
+    engine::log::info("hollowkin: active sprites player={} warden={}", hasSprite(Side::Player),
+                      hasSprite(Side::Warden));
+  }
   return true;
 }
 
