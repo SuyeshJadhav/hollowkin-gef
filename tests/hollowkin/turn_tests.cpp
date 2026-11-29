@@ -58,6 +58,29 @@ void priority() {
   req(h.world.combatant(3)->hp == 119 && h.world.combatant(0)->hp == 127);
 }
 
+void speedTie(int tick, int coin) {
+  auto draws = std::make_unique<ScriptedDraws>(
+      std::initializer_list<int>{coin, 255, 0, 255, 38});
+  const auto *script = draws.get();
+  Harness h(AllocationMode::Pool, std::move(draws), tick);
+  auto &w = h.world;
+  req(picksApi(h, {0, 1, 2}));
+
+  // Legal drafts have distinct speeds. Mirror Cindrel in this fixture so the
+  // TurnCommitted handler must break a real priority and speed tie.
+  const auto &player = *w.combatant(w.active(Side::Player));
+  auto &warden = *const_cast<BattleCombatant *>(w.combatant(w.active(Side::Warden)));
+  warden.species = player.species;
+  warden.hp = warden.maxHp = player.maxHp;
+  req(w.submitMove(0, h.tick));
+  h.idle(1);
+
+  req(script->requested == std::vector<int>{2, 256, 39, 256, 39});
+  // The first Ember Lash deals 29 HP with the low roll, the second deals 35.
+  req(player.hp == (coin == 0 ? 105 : 111));
+  req(warden.hp == (coin == 0 ? 111 : 105));
+}
+
 void immunity() {
   auto h = scripted();
   auto &w = h.world;
@@ -100,5 +123,13 @@ void benchPoison() {
 }
 
 int main() {
-  return test::run([] { fasterKo(); priority(); immunity(); benchPoison(); });
+  return test::run([] {
+    fasterKo();
+    priority();
+    for (int tick : {0, 1, 37, 82})
+      for (int coin : {0, 1})
+        speedTie(tick, coin);
+    immunity();
+    benchPoison();
+  });
 }
