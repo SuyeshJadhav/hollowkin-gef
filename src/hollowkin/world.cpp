@@ -20,8 +20,6 @@ BattleWorld::BattleWorld(Config config, AllocationMode mode, std::uint32_t seed)
 
 BattleWorld::BattleWorld(Config config, AllocationMode mode, std::unique_ptr<DrawSource> draws)
     : config_(config), draws_(std::move(draws)), combatants_(makeAllocator(mode)) {
-  if (!draws_)
-    throw std::invalid_argument("BattleWorld needs a draw source");
 
   events_.subscribe<engine::events::inputEvent>(
       [this](const engine::events::inputEvent &event, engine::Scene &) {
@@ -29,15 +27,31 @@ BattleWorld::BattleWorld(Config config, AllocationMode mode, std::unique_ptr<Dra
           requestRestart();
       });
 
-  // Reserve each local event's single subscription while the turn and log handlers are stubs.
-  const auto pending = [](const auto &, engine::Scene &) {};
-  events_.subscribe<TurnCommitted>(pending);
-  events_.subscribe<SwitchExecuted>(pending);
-  events_.subscribe<MoveExecuted>(pending);
-  events_.subscribe<DamageDealt>(pending);
-  events_.subscribe<TurnEnded>(pending);
-  events_.subscribe<BattleEnded>(pending);
-  events_.subscribe<LogReveal>(pending);
+  const auto dispatch = [this](const auto &event, engine::Scene &) { on(event); };
+  events_.subscribe<TurnCommitted>(dispatch);
+  events_.subscribe<SwitchExecuted>(dispatch);
+  events_.subscribe<MoveExecuted>(dispatch);
+  events_.subscribe<DamageDealt>(dispatch);
+  events_.subscribe<TurnEnded>(dispatch);
+  events_.subscribe<BattleEnded>(dispatch);
+  events_.subscribe<LogReveal>([](const LogReveal &, engine::Scene &) {});
+}
+
+BattleWorld::CountedDraws::CountedDraws(std::unique_ptr<DrawSource> source)
+    : source_(std::move(source)) {
+  if (!source_)
+    throw std::invalid_argument("BattleWorld needs a draw source");
+}
+
+int BattleWorld::CountedDraws::draw(int n) {
+  const int value = source_->draw(n);
+  ++count;
+  return value;
+}
+
+void BattleWorld::CountedDraws::restart() {
+  source_->restart();
+  count = 0;
 }
 
 BattleWorld::~BattleWorld() { releaseCombatants(); }
@@ -52,6 +66,9 @@ void BattleWorld::releaseCombatants() noexcept {
 void BattleWorld::openDraft() {
   releaseCombatants();
   draft_.reset();
+  outcome_ = Outcome::None;
+  lines_.clear();
+  transcript_.clear();
   active_ = {-1, -1};
   phase_ = Phase::Draft;
   turnId_ = 0;
@@ -89,7 +106,7 @@ bool BattleWorld::lockDraft(engine::Scene &, std::int64_t) {
 }
 
 void BattleWorld::restartToDraft() {
-  draws_->restart();
+  draws_.restart();
   openDraft();
   engine::log::info("hollowkin: restart to draft battle={}", battleId_);
 }

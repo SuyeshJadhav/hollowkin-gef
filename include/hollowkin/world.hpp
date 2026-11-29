@@ -8,6 +8,7 @@
 #include <engine/events/eventManager.hpp>
 #include <engine/memory/objectAllocator.hpp>
 #include <memory>
+#include <vector>
 
 namespace engine { class KeyboardState; }
 
@@ -26,6 +27,12 @@ public:
   void step(engine::Scene &scene, const engine::KeyboardState &now,
             const engine::KeyboardState &prev, std::int64_t tick, float dt);
   bool lockDraft(engine::Scene &scene, std::int64_t tick);
+  bool submitMove(int slot, std::int64_t tick);
+  bool submitSwitch(int slot, std::int64_t tick);
+  std::vector<std::string> turnLog() const;
+  const std::vector<std::string> &battleTranscript() const { return transcript_; }
+  Outcome outcome() const { return outcome_; }
+  int drawsConsumed() const { return draws_.count; }
   void requestRestart() { restartPending_ = true; }
 
   DraftState &draft() { return draft_; }
@@ -46,8 +53,30 @@ private:
   void restartToDraft();
   void releaseCombatants() noexcept;
 
+  class CountedDraws final : public DrawSource {
+  public:
+    explicit CountedDraws(std::unique_ptr<DrawSource> source);
+    int draw(int n) override;
+    void restart() override;
+    int count = 0;
+  private:
+    std::unique_ptr<DrawSource> source_;
+  };
+  bool current(int battle, int turn) const;
+  void commit(int choice, bool switching, std::int64_t tick);
+  PartyView party(Side side) const;
+  PanelState panel(Side side) const;
+  void appendLine(std::string text);
+  void finishTurn();
+  void on(const TurnCommitted &e);
+  void on(const SwitchExecuted &e);
+  void on(const MoveExecuted &e);
+  void on(const DamageDealt &e);
+  void on(const TurnEnded &e);
+  void on(const BattleEnded &e);
+
   Config config_;
-  std::unique_ptr<DrawSource> draws_;
+  CountedDraws draws_;
   engine::events::eventManager events_;
   engine::memory::objectAllocator<BattleCombatant> combatants_;
   std::array<BattleCombatant *, kRosterSize> roster_{};
@@ -55,6 +84,12 @@ private:
   DraftState draft_;
   Phase phase_ = Phase::Draft;
   int battleId_ = 0, turnId_ = 0;
+  int playerChoice_ = 0, wardenMove_ = 0;
+  bool switching_ = false;
+  Outcome outcome_ = Outcome::None;
+  Phase nextPhase_ = Phase::Choose;
+  std::vector<LogLine> lines_;
+  std::vector<std::string> transcript_;
   bool restartPending_ = false;
 };
 } // namespace hollowkin
