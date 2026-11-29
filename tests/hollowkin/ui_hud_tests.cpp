@@ -123,6 +123,130 @@ void checkDraft() {
   }
 }
 
+void checkBattle() {
+  Harness h;
+  const auto ui = fakeUi();
+  const auto sprites = fakeSprites();
+  h.world.attachHud(h.scene, HudFonts{3, 4, 5}, sprites, ui);
+  const auto entities = h.scene.transforms().size();
+
+  const auto skin = [&](int side, int speciesId, Art type, bool alive) {
+    const auto plate = layout::plates[side];
+    req(panelAt(h.scene, plate) == ui[Art::Plate]);
+    req(panelAt(h.scene, layout::barFrames[side]) == ui[Art::BarFrame]);
+    req(panelAt(h.scene, layout::shadows[side]) == (alive ? ui[Art::Shadow] : std::nullopt));
+    const auto *chip = shapeAt(h.scene, layout::plateChips[side]);
+    req(chip && chip->texture == ui[type]);
+    const auto *sprite = shapeAt(h.scene, layout::battleSprites[side]);
+    if (alive)
+      req(sprite && sprite->texture == (side == 0 ? sprites.back : sprites.front)[speciesId]);
+    else
+      req(!sprite);
+    const auto *name = textAt(h.scene, plate.x + 46, plate.y + 16);
+    req(name && name->val == nameLabel(speciesId));
+  };
+  const auto buttons = [&](int focus) {
+    const auto &panels = std::as_const(h.scene).all<HudUnderlay>();
+    int normal = 0, focused = 0;
+    for (const auto &[id, panel] : panels) {
+      normal += panel.texture == ui[Art::Button];
+      focused += panel.texture == ui[Art::ButtonFocus];
+    }
+    req(normal == 1 && focused == 1);
+    for (int i = 0; i < 2; ++i)
+      req(panelAt(h.scene, layout::buttons[i]) == ui[i == focus ? Art::ButtonFocus : Art::Button]);
+  };
+  const auto damage = [&](int target, int amount) {
+    h.world.events().raise(
+        DamageDealt{{}, h.world.battleId(), h.world.turnId(), target, amount, 2, false, false},
+        h.tick);
+    h.idle(1);
+    h.world.events().raise(TurnEnded{{}, h.world.battleId(), h.world.turnId()}, h.tick);
+    h.idle(1);
+  };
+  const auto bar = [&](int hp, engine::Color expected) {
+    req(h.world.shown(Side::Player).hp == hp);
+    const auto rect = layout::bars[0];
+    const auto [fill, missing] = barWidths(hp, 140, int(rect.w * 1.5f));
+    const auto at = position(rect);
+    const auto &shapes = h.scene.shapes();
+    const auto isRect = [&](glm::vec2 pos, int width, engine::Color color) {
+      return std::ranges::any_of(shapes, [&](const auto &entry) {
+        const auto &[id, shape] = entry;
+        return h.scene.transform(id).position == pos &&
+               shape.size == glm::vec2(width, rect.h * 1.5f) && shape.color.r == color.r &&
+               shape.color.g == color.g && shape.color.b == color.b;
+      });
+    };
+    req(isRect(at, fill, expected));
+    if (missing)
+      req(isRect(at + glm::vec2(fill, 0), missing, {50, 50, 60}));
+  };
+
+  req(picksApi(h, {0, 1, 2}));
+  req(h.world.phase() == Phase::Choose && h.world.menu() == Menu::Moves);
+  req(panelAt(h.scene, layout::command) == ui[Art::Command]);
+  req(panelAt(h.scene, layout::battleLog) == ui[Art::Log]);
+  skin(0, 0, Art::Fire, true);
+  skin(1, 3, Art::Grass, true);
+  bar(140, {80, 200, 90});
+  buttons(0);
+  h.tap(SC::SDL_SCANCODE_DOWN);
+  buttons(1);
+  h.tap(SC::SDL_SCANCODE_TAB);
+  req(h.world.menu() == Menu::Party);
+  buttons(0);
+  h.tap(SC::SDL_SCANCODE_DOWN);
+  buttons(1);
+  h.tap(SC::SDL_SCANCODE_ESCAPE);
+  req(h.world.menu() == Menu::Moves);
+  buttons(0);
+
+  damage(0, 69);
+  req(waitPhase(h, Phase::Choose));
+  bar(71, {80, 200, 90});
+  damage(0, 1);
+  req(waitPhase(h, Phase::Choose));
+  bar(70, {242, 193, 78});
+  damage(0, 42);
+  req(waitPhase(h, Phase::Choose));
+  bar(28, {242, 193, 78});
+  damage(0, 1);
+  req(waitPhase(h, Phase::Choose));
+  bar(27, {226, 83, 79});
+
+  damage(0, 27);
+  req(waitPhase(h, Phase::ForcedReplace));
+  skin(0, 0, Art::Fire, false);
+  buttons(0);
+  h.tap(SC::SDL_SCANCODE_DOWN);
+  buttons(1);
+  h.tap(SC::SDL_SCANCODE_RETURN);
+  req(waitPhase(h, Phase::Choose));
+  skin(0, 2, Art::Electric, true);
+  buttons(0);
+  damage(3, 999);
+  req(waitPhase(h, Phase::Choose));
+  skin(1, 4, Art::Ground, true);
+  buttons(0);
+  req(h.scene.transforms().size() == entities);
+  const auto *logLine =
+      textAt(h.scene, layout::battleLog.x + 16, layout::battleLog.y + 14 + 3 * 37);
+  req(logLine && logLine->val == "THE WARDEN SENDS OUT CRAGGOL!");
+
+  h.tap(SC::SDL_SCANCODE_R);
+  req(h.world.phase() == Phase::Draft && h.scene.transforms().size() == entities);
+  for (std::size_t side = 0; side < layout::plates.size(); ++side) {
+    req(!panelAt(h.scene, layout::plates[side]) && !panelAt(h.scene, layout::barFrames[side]));
+    req(!panelAt(h.scene, layout::shadows[side]) && !shapeAt(h.scene, layout::battleSprites[side]));
+    req(!shapeAt(h.scene, layout::plateChips[side]));
+  }
+  req(!panelAt(h.scene, layout::command) && !panelAt(h.scene, layout::battleLog));
+  for (auto rect : layout::buttons)
+    req(!panelAt(h.scene, rect));
+  req(!textAt(h.scene, layout::battleLog.x + 16, layout::battleLog.y + 14 + 3 * 37));
+}
+
 void checkFallback() {
   Harness legacy, fallback;
   const auto sprites = fakeSprites();
@@ -142,6 +266,7 @@ void checkFallback() {
 int main() {
   return test::run([] {
     checkDraft();
+    checkBattle();
     checkFallback();
   });
 }

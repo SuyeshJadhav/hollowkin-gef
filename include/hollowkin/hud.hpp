@@ -39,6 +39,7 @@ struct HudBackground {
 struct HudUnderlay {
   engine::TextureId texture;
   glm::vec2 size;
+  bool detail = false;
 };
 
 struct HudFonts {
@@ -63,6 +64,16 @@ struct DraftUiIds {
   std::array<engine::EntityId, 3> hintCaptions;
 };
 
+struct BattlePlateIds {
+  engine::EntityId plate, frame, shadow;
+};
+
+struct BattleUiIds {
+  engine::EntityId command, log;
+  std::array<BattlePlateIds, 2> sides;
+  std::array<engine::EntityId, layout::buttons.size()> buttons;
+};
+
 struct HudIds {
   HudFonts fonts;
   engine::EntityId title, pool, hint, refusal, banner;
@@ -73,6 +84,7 @@ struct HudIds {
   std::optional<engine::EntityId> background;
   UiSet ui;
   std::optional<DraftUiIds> draftUi;
+  std::optional<BattleUiIds> battleUi;
 };
 
 HudIds createHud(engine::Scene &scene, HudFonts fonts, const SpriteSet &sprites = {},

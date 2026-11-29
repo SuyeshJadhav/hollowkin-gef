@@ -18,11 +18,11 @@ constexpr std::array kTypeChips{Art::Fire,  Art::Water,  Art::Electric,
 
 const char *marker(bool selected) { return selected ? "> " : "  "; }
 
-// Proportional rendering maps 288 logical units to 192 pixels in the 1280x720 window.
-constexpr float kBattleSpriteSize = 288.f;
 constexpr engine::Color kText{235, 235, 235}, kFill{80, 200, 90}, kMissing{50, 50, 60};
+constexpr engine::Color kLowHp{226, 83, 79}, kMidHp{242, 193, 78};
 constexpr engine::Color kElementColors[] = {{230, 90, 40}, {60, 120, 230}, {240, 210, 40},
                                             {70, 180, 70}, {170, 120, 60}, {180, 180, 180}};
+constexpr std::array kLegacySprites{Rect{384, 400, 192, 192}, Rect{968, 200, 192, 192}};
 
 void setText(engine::Scene &scene, engine::EntityId id, engine::FontId font, std::string value) {
   if (value.empty())
@@ -49,10 +49,10 @@ void moveTo(engine::Scene &scene, engine::EntityId id, int x, int y) {
 }
 
 void setUnderlay(engine::Scene &scene, engine::EntityId id, Rect rect,
-                 std::optional<engine::TextureId> texture) {
+                 std::optional<engine::TextureId> texture, bool detail = false) {
   if (texture) {
     moveTo(scene, id, rect.x, rect.y);
-    scene.add(id, HudUnderlay{*texture, {rect.w * 1.5f, rect.h * 1.5f}});
+    scene.add(id, HudUnderlay{*texture, {rect.w * 1.5f, rect.h * 1.5f}, detail});
   } else
     scene.remove<HudUnderlay>(id);
 }
@@ -126,17 +126,23 @@ void updateDraftUi(engine::Scene &scene, const HudIds &ids, const BattleWorld &w
   caption(2, ui[Art::KeyEsc] ? "UNDO" : "ESC UNDO");
 }
 
-void updatePanel(engine::Scene &scene, const PanelIds &ids, engine::FontId font,
-                 const BattleWorld &world, Side side, const SpriteSet &sprites) {
+void updatePanel(engine::Scene &scene, const HudIds &hud, const BattleWorld &world, Side side) {
+  const auto index = static_cast<std::size_t>(side);
+  const auto &ids = hud.panels[index];
   const auto panel = world.shown(side);
   const auto *c = world.combatant(panel.slot);
-  if (ids.sprite) {
-    const auto &textures = side == Side::Player ? sprites.back : sprites.front;
-    const auto texture = c && panel.hp > 0 ? textures[c->species] : std::nullopt;
-    if (texture)
-      scene.addShape(*ids.sprite, {{kBattleSpriteSize, kBattleSpriteSize}, {}, texture});
-    else
-      scene.removeShape(*ids.sprite);
+  const auto &textures = side == Side::Player ? hud.sprites.back : hud.sprites.front;
+  const auto sprite = c && panel.hp > 0 ? textures[c->species] : std::nullopt;
+  if (ids.sprite)
+    setTexture(scene, *ids.sprite, (hud.battleUi ? layout::battleSprites : kLegacySprites)[index],
+               sprite);
+  if (hud.battleUi) {
+    const auto &art = hud.battleUi->sides[index];
+    setUnderlay(scene, art.plate, layout::plates[index], c ? hud.ui[Art::Plate] : std::nullopt);
+    setUnderlay(scene, art.frame, layout::barFrames[index],
+                c ? hud.ui[Art::BarFrame] : std::nullopt, true);
+    setUnderlay(scene, art.shadow, layout::shadows[index],
+                sprite ? hud.ui[Art::Shadow] : std::nullopt);
   }
   if (!c) {
     scene.removeText(ids.name);
@@ -146,14 +152,30 @@ void updatePanel(engine::Scene &scene, const PanelIds &ids, engine::FontId font,
     scene.removeShape(ids.missing);
     return;
   }
-  setText(scene, ids.name, font, nameLabel(c->species));
-  setText(scene, ids.hp, font, hpLabel(panel.hp, panel.maxHp, panel.poisoned));
-  const auto type = species(c->species).type;
-  setRect(scene, ids.swatch, 40, 40, kElementColors[static_cast<std::size_t>(type)]);
-  const auto [fill, missing] = barWidths(panel.hp, panel.maxHp, 600);
+  setText(scene, ids.name, hud.fonts.body, nameLabel(c->species));
+  setText(scene, ids.hp, hud.fonts.body, hpLabel(panel.hp, panel.maxHp, panel.poisoned));
+  const auto type = static_cast<std::size_t>(species(c->species).type);
+  const auto chip = hud.ui[kTypeChips[type]];
+  if (chip)
+    setTexture(scene, ids.swatch, layout::plateChips[index], chip);
+  else {
+    const int size = hud.battleUi ? layout::plateChips[index].w * 3 / 2 : 40;
+    setRect(scene, ids.swatch, size, size, kElementColors[type]);
+  }
+  auto color = kFill;
+  if (hud.battleUi) {
+    const std::int64_t percent = std::int64_t(panel.hp) * 100;
+    if (percent < std::int64_t(panel.maxHp) * 20)
+      color = kLowHp;
+    else if (percent <= std::int64_t(panel.maxHp) * 50)
+      color = kMidHp;
+  }
+  const int width = hud.battleUi ? layout::bars[index].w * 3 / 2 : 600;
+  const int height = hud.battleUi ? layout::bars[index].h * 3 / 2 : 24;
+  const auto [fill, missing] = barWidths(panel.hp, panel.maxHp, width);
   scene.transform(ids.missing).position.x = scene.transform(ids.fill).position.x + fill;
-  setRect(scene, ids.fill, fill, 24, kFill);
-  setRect(scene, ids.missing, missing, 24, kMissing);
+  setRect(scene, ids.fill, fill, height, color);
+  setRect(scene, ids.missing, missing, height, kMissing);
 }
 
 std::string listRow(const BattleWorld &world, int row) {
@@ -255,12 +277,26 @@ std::pair<int, int> barWidths(int hp, int maxHp, int width) {
 }
 
 HudIds createHud(engine::Scene &scene, HudFonts fonts, const SpriteSet &sprites, const UiSet &ui) {
+  const auto create = [&] { return scene.createEntity(); };
   const auto at = [&](float x, float y) {
-    const auto id = scene.createEntity();
+    const auto id = create();
     scene.transform(id).position = {x, y};
     return id;
   };
-  const auto panel = [&](float x, float y) {
+  const auto atPixel = [&](int x, int y) { return at(x * 1.5f, y * 1.5f); };
+  const bool styledBattle = hasArt(ui, Art::Fire, Art::Log);
+  const auto panel = [&](int index, float x, float y) {
+    if (styledBattle) {
+      const auto plate = layout::plates[index];
+      const auto chip = layout::plateChips[index];
+      const auto bar = layout::bars[index];
+      return PanelIds{atPixel(chip.x, chip.y),
+                      atPixel(plate.x + 46, plate.y + 16),
+                      atPixel(plate.x + 16, plate.y + 49),
+                      atPixel(bar.x, bar.y),
+                      atPixel(bar.x, bar.y),
+                      std::nullopt};
+    }
     return PanelIds{
         at(x, y),    at(x + 60, y), at(x + 60, y + 48), at(x + 60, y + 100), at(x + 60, y + 100),
         std::nullopt};
@@ -272,40 +308,51 @@ HudIds createHud(engine::Scene &scene, HudFonts fonts, const SpriteSet &sprites,
   ids.hint = at(64, 1000);
   ids.refusal = at(64, 1000);
   ids.banner = at(760, 330);
-  ids.panels = {panel(100, 440), panel(1100, 140)};
+  ids.panels = {panel(0, 100, 440), panel(1, 1100, 140)};
   ids.sprites = sprites;
   const auto loaded = [](const auto &texture) { return texture.has_value(); };
   if (std::ranges::any_of(sprites.back, loaded) || std::ranges::any_of(sprites.front, loaded)) {
-    ids.panels[0].sprite = at(576, 600);
-    ids.panels[1].sprite = at(1452, 300);
+    const auto &rects = styledBattle ? layout::battleSprites : kLegacySprites;
+    for (std::size_t i = 0; i < rects.size(); ++i)
+      ids.panels[i].sprite = atPixel(rects[i].x, rects[i].y);
   }
   for (std::size_t i = 0; i < ids.rows.size(); ++i)
     ids.rows[i] = at(160, 640 + 48 * i);
-  for (std::size_t i = 0; i < ids.log.size(); ++i)
-    ids.log[i] = at(1000, 640 + 48 * i);
+  for (std::size_t i = 0; i < ids.log.size(); ++i) {
+    ids.log[i] = styledBattle ? atPixel(layout::battleLog.x + 16, layout::battleLog.y + 14 + 37 * i)
+                              : at(1000, 640 + 48 * i);
+  }
   if (sprites.draftBackground || sprites.battleBackground)
     ids.background = at(0, 0);
   ids.ui = ui;
   if (hasArt(ui, Art::DraftTitle, Art::Normal)) {
     auto &draft = ids.draftUi.emplace();
-    const auto create = [&] { return scene.createEntity(); };
     draft.title = create();
     draft.preview = create();
     draft.previewSprite = create();
-    draft.previewName = at(layout::previewSprite.x * 1.5f, (layout::preview.y + 278) * 1.5f);
+    draft.previewName = atPixel(layout::previewSprite.x, layout::preview.y + 278);
     draft.hint = create();
     for (auto &card : draft.cards)
       card = {create(), create(), create(), create()};
     for (std::size_t i = 0; i < draft.slots.size(); ++i) {
       const auto rect = layout::slots[i];
-      draft.slots[i] = {create(), create(), at((rect.x + 62) * 1.5f, (rect.y + 28) * 1.5f)};
+      draft.slots[i] = {create(), create(), atPixel(rect.x + 62, rect.y + 28)};
     }
     for (auto &key : draft.keys)
       key = create();
     for (std::size_t i = 0; i < draft.hintCaptions.size(); ++i) {
       const auto key = layout::draftKeys[i + 1];
-      draft.hintCaptions[i] = at((key.x + key.w + 12) * 1.5f, (key.y + 5) * 1.5f);
+      draft.hintCaptions[i] = atPixel(key.x + key.w + 12, key.y + 5);
     }
+  }
+  if (styledBattle) {
+    auto &battle = ids.battleUi.emplace();
+    battle.command = create();
+    battle.log = create();
+    for (auto &side : battle.sides)
+      side = {create(), create(), create()};
+    for (auto &button : battle.buttons)
+      button = create();
   }
   return ids;
 }
@@ -337,6 +384,19 @@ void updateHud(engine::Scene &scene, const HudIds &ids, const BattleWorld &world
       scene.transform(ids.pool).position = {1500, 24};
     }
   }
+  if (ids.battleUi) {
+    const auto &battle = *ids.battleUi;
+    setUnderlay(scene, battle.command, layout::command,
+                draft ? std::nullopt : ids.ui[Art::Command]);
+    setUnderlay(scene, battle.log, layout::battleLog, draft ? std::nullopt : ids.ui[Art::Log]);
+    for (auto id : {ids.hint, ids.refusal}) {
+      if (draft)
+        scene.transform(id).position = {64, 1000};
+      else
+        moveTo(scene, id, layout::command.x + 20,
+               layout::command.y + (world.phase() == Phase::Result ? 121 : 96));
+    }
+  }
   setText(scene, ids.title, draftTitle ? ids.fonts.large : ids.fonts.body, "HOLLOWKIN");
   text(ids.pool, poolLabel(world.poolUsage()));
   text(ids.hint, world.switchRefused() || draftKeys
@@ -345,15 +405,28 @@ void updateHud(engine::Scene &scene, const HudIds &ids, const BattleWorld &world
   text(ids.refusal, world.switchRefused() ? "CANNOT SWITCH" : "");
   text(ids.banner, world.phase() == Phase::Result ? outcomeBanner(world.outcome()) : "");
   for (Side side : {Side::Player, Side::Warden})
-    updatePanel(scene, ids.panels[static_cast<std::size_t>(side)], ids.fonts.body, world, side,
-                ids.sprites);
+    updatePanel(scene, ids, world, side);
+  const bool menu = world.phase() == Phase::Choose || world.phase() == Phase::ForcedReplace;
   for (int i = 0; i < kRosterSize; ++i) {
+    auto row = listRow(world, i);
+    if (ids.battleUi && i < static_cast<int>(layout::buttons.size())) {
+      const auto rect = layout::buttons[i];
+      const auto style = world.cursor() == i ? Art::ButtonFocus : Art::Button;
+      setUnderlay(scene, ids.battleUi->buttons[i], rect,
+                  menu && !row.empty() ? ids.ui[style] : std::nullopt, true);
+    }
     if (draftCards) {
       const auto card = layout::cards[i];
       moveTo(scene, ids.rows[i], card.x + 110, card.y + 28);
-    } else if (ids.draftUi)
+    } else if (ids.battleUi && menu && i < static_cast<int>(layout::buttons.size())) {
+      const auto rect = layout::buttons[i];
+      moveTo(scene, ids.rows[i], rect.x + 16, rect.y + 13);
+    } else if (ids.battleUi && world.phase() == Phase::Result) {
+      moveTo(scene, ids.rows[i], layout::command.x + 20 + (i / kPartySize) * 580,
+             layout::command.y + 12 + (i % kPartySize) * 38);
+    } else if (ids.draftUi || ids.battleUi)
       scene.transform(ids.rows[i]).position = {160.f, 640.f + 48 * i};
-    setText(scene, ids.rows[i], draftCards ? ids.fonts.small : ids.fonts.body, listRow(world, i));
+    setText(scene, ids.rows[i], draftCards ? ids.fonts.small : ids.fonts.body, std::move(row));
   }
   const auto &log = world.revealedLog();
   for (std::size_t i = 0; i < ids.log.size(); ++i)
